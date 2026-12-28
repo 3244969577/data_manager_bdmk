@@ -10,7 +10,7 @@
 | `../../.dockerignore` | 排除 `node_modules`、`.env`、`storage`、`test` 等不必要文件 |
 | `docker-compose.yml` | 编排 `mysql:8.0` 与应用容器，配置持久化卷与健康检查 |
 | `.env.example` | 生产环境变量模板，复制为 `.env` 后填写真实密码 |
-| `../nginx/ledger.conf` | 宿主机 Nginx 反代配置，对外提供页面与 API |
+| `nginx.conf` | 容器化 Nginx 反代配置，监听内网 HTTPS 小众端口 18443 |
 
 ## 1. 准备环境变量
 
@@ -82,7 +82,7 @@ curl -k https://127.0.0.1:18443/api/v1/health
 
 端口与网络放行：`18443` > 1024，容器可直接绑定；需请管理员在内网安全组/防火墙放行 TCP 18443，来源限定公司内网网段。`nginx.conf` 中的 `allow/deny` 提供应用级来源限制，且使用 host 网络可拿到真实客户端 IP。前端 API 使用相对路径 `/api/v1`，随 HTTPS 端口自动走同一来源，无需改代码。
 
-若管理员后续提供 sudo，也可改用宿主机 Nginx：`../nginx/ledger.conf` 保留了宿主机版模板，届时把 compose 中的 `nginx` 服务移除并部署该配置即可。自签证书场景两版配置都刻意不启用 HSTS，避免证书更换导致客户端被锁定。
+自签证书场景刻意不启用 HSTS，避免证书更换导致客户端被锁定；若日后换用受信任的内部 CA 证书，可按需添加 `Strict-Transport-Security` 响应头。
 
 ## 5. 迁移本地已有数据
 
@@ -116,21 +116,21 @@ docker compose exec app npm run db:migrate
 
 `db:migrate` 可重复执行，除结构升级外还包含型号代号勘误迁移（`STL -> STI`、`KJ743 -> KJ2305`，同步更新分类、型号目录、设备 `model_raw`、设备名称与导入批次记录），会保留已有设备与附件；若某账号已手工建过目标代号会中止并提示先处理冲突。
 
-## 7. 迁移到内网服务器（一键打包 / 还原）
+## 7. 迁移已有数据到内网服务器（仅数据打包 / 还原）
 
-`migrate.sh` 把数据库备份、附件包和项目代码整合为单个压缩包，按项目结构依次解包还原：
+`migrate.sh` 只负责数据：`pack` 在源服务器生成 `deploy/docker/backups/ledger_*.sql` 与 `storage_*.tar.gz`（不含项目代码与镜像，代码与镜像由 `offline-pack.sh` 提供）；`restore` 在目标项目内解包附件、导入数据库、启动全部容器并检查 HTTPS 健康状态。
 
 ```bash
-# 公网 ECS 源服务器：项目根目录执行，生成 /opt/equipment-ledger_migrate_YYYYMMDD_HHMMSS.tar.gz
+# 源服务器：项目根目录执行
 cd /opt/equipment-ledger
 bash deploy/docker/migrate.sh pack
 
-# 把该压缩包上传到内网服务器 /opt 后执行
-tar -xzf /opt/equipment-ledger_migrate_YYYYMMDD_HHMMSS.tar.gz -C /opt
+# 将 deploy/docker/backups/ledger_*.sql 与 storage_*.tar.gz
+# 复制到目标项目（已由离线包解压、镜像已 docker load）的 deploy/docker/backups/ 后执行
 bash /opt/equipment-ledger/deploy/docker/migrate.sh restore
 ```
 
-压缩包内 `deploy/docker/backups/` 含 `ledger_*.sql` 与 `storage_*.tar.gz`，`restore` 会先解包附件、再导入数据库、最后构建启动应用并检查 `/api/v1/health`。真实 `.env` 与证书私钥不进包；`restore` 若发现缺少证书会按本机内网 IP 自动生成自签证书，并一并启动容器化 Nginx。内网需重新配置密码与 `JWT_SECRET`，核对 `nginx.conf` 的 `allow` 网段，并请管理员放行 TCP 18443。
+`restore` 若发现缺少证书会按本机内网 IP 自动生成自签证书，并一并启动容器化 Nginx。内网需重新配置密码与 `JWT_SECRET`，核对 `nginx.conf` 的 `allow` 网段，并请管理员放行 TCP 18443。
 
 ## 8. 注意事项
 
@@ -139,3 +139,25 @@ bash /opt/equipment-ledger/deploy/docker/migrate.sh restore
 - 附件与导出链接通过 `?token=` 传递令牌，宿主机 Nginx 访问日志不要记录 `$request_uri`。
 - 内网仅通过容器化 Nginx 的 HTTPS 小众端口 18443 对外提供服务，80 端口不开；证书 SAN 需覆盖客户端访问用的 IP/域名，并将证书导入客户端受信任根证书。
 - 业务数据按 `owner_id` 隔离，管理员仅管理账号；不同账号的数据互不可见。
+
+## 9. 完全离线部署（服务器无法访问任何外部镜像仓库）
+
+`docker-compose.yml` 已为三个服务设置 `pull_policy: never`，不会尝试从公网拉取镜像。离线部署分「构建机打包」与「内网服务器导入」两步：
+
+```bash
+# 构建机（WSL / Linux，有外网与 Docker）：生成离线包
+cd /opt/equipment-ledger
+bash deploy/docker/offline-pack.sh [--include-env] [--include-certs]
+# 输出 project_root/offline/ledger-images.tar.gz 与 ledger-offline-project.tar.gz
+
+# 内网服务器（已预装 Docker Engine + compose 插件，无任何外网）
+mkdir -p /opt
+tar -xzf ledger-offline-project.tar.gz -C /opt
+cd /opt/equipment-ledger/deploy/docker
+docker load -i /path/to/ledger-images.tar.gz
+bash offline-load.sh
+```
+
+`ledger-images.tar.gz` 含 `equipment-ledger:1.0`、`mysql:8.0`、`nginx:1.27-alpine` 与 `node:20-alpine`（保留基础镜像以便服务器离线重建 app）。`offline-load.sh` 不会执行 `--build` 或 `pull`，直接使用本地镜像启动，并在缺少证书时自动按本机内网 IP 生成自签证书。若需迁移已有数据，再配合 `migrate.sh pack` 生成的 `ledger_*.sql` 与 `storage_*.tar.gz` 放入目标项目 `deploy/docker/backups/` 并执行 `migrate.sh restore`。
+
+前提：目标服务器必须已预装 Docker Engine 与 compose 插件；若服务器连 apt 源也无法访问，需在构建机提前下载对应系统版本的 docker-ce / containerd.io / docker-compose-plugin 离线安装包一并带上。构建机与服务器的 CPU 架构需一致（通常均为 linux/amd64），导出前可用 `docker image inspect mysql:8.0 --format '{{.Architecture}}'` 确认。

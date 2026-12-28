@@ -1,12 +1,13 @@
 require('dotenv').config();
 const express = require('express');
-const cors = require('cors');
 const helmet = require('helmet');
 const rateLimit = require('express-rate-limit');
 const { checkConnection } = require('./db');
 const { fail, notFound } = require('./middleware/error');
 
 const app = express();
+// 仅信任本机回环的 Nginx 反代，使 express-rate-limit 按真实客户端 IP 限流
+app.set('trust proxy', 'loopback');
 app.use(helmet({
   crossOriginResourcePolicy: false,
   strictTransportSecurity: false, // 内网纯 HTTP 部署时禁用 HSTS，避免浏览器强制升级 HTTPS
@@ -22,7 +23,6 @@ app.use(helmet({
     }
   }
 }));
-app.use(cors());
 app.use(express.json({ limit: '5mb' }));
 app.use(express.urlencoded({ extended: true }));
 

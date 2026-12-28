@@ -1,10 +1,9 @@
 #!/usr/bin/env bash
-# 公网 ECS -> 内网服务器 一键迁移脚本
+# 数据备份与还原脚本（仅数据，不含项目代码；项目代码与镜像由 offline-pack.sh 提供）
 #
-# 源服务器（公网 ECS，项目目录内执行）：
+# 源服务器（项目目录内执行，生成 deploy/docker/backups/ledger_*.sql 与 storage_*.tar.gz）：
 #   bash deploy/docker/migrate.sh pack
-# 将生成的 equipment-ledger_migrate_YYYYMMDD_HHMMSS.tar.gz 上传到内网服务器 /opt 后执行：
-#   tar -xzf /opt/equipment-ledger_migrate_YYYYMMDD_HHMMSS.tar.gz -C /opt
+# 将 backups/ 下两个文件复制到目标项目 deploy/docker/backups/ 后执行：
 #   bash /opt/equipment-ledger/deploy/docker/migrate.sh restore
 set -euo pipefail
 
@@ -12,7 +11,6 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
 COMPOSE_FILE="$SCRIPT_DIR/docker-compose.yml"
 BACKUP_DIR="$SCRIPT_DIR/backups"
-BASE="$(basename "$PROJECT_ROOT")"
 
 need() { command -v "$1" >/dev/null 2>&1 || { echo "缺少命令：$1" >&2; exit 1; }; }
 
@@ -26,29 +24,17 @@ do_pack() {
   mkdir -p "$BACKUP_DIR"
   rm -f "$BACKUP_DIR"/ledger_*.sql "$BACKUP_DIR"/storage_*.tar.gz
 
-  echo "[1/3] 导出 MySQL 数据库..."
+  echo "[1/2] 导出 MySQL 数据库..."
   docker compose -f "$COMPOSE_FILE" exec -T mysql sh -c \
     'mysqldump -uroot -p"$MYSQL_ROOT_PASSWORD" --default-character-set=utf8mb4 --single-transaction --routines --triggers "$MYSQL_DATABASE"' \
     > "$BACKUP_DIR/ledger_$STAMP.sql"
 
-  echo "[2/3] 打包附件目录..."
+  echo "[2/2] 打包附件目录..."
   tar -czf "$BACKUP_DIR/storage_$STAMP.tar.gz" -C "$SCRIPT_DIR" storage
 
-  echo "[3/3] 打包项目代码（含上面两份备份，排除 .env 与 node_modules）..."
-  PARENT="$(dirname "$PROJECT_ROOT")"
-  OUT="$PARENT/${BASE}_migrate_$STAMP.tar.gz"
-  tar -czf "$OUT" -C "$PARENT" --no-wildcards-match-slash \
-    --exclude="$BASE/node_modules" \
-    --exclude="$BASE/.git" \
-    --exclude="$BASE/.env" \
-    --exclude="$BASE/deploy/docker/.env" \
-    --exclude="$BASE/deploy/docker/storage/attachments" \
-    --exclude="$BASE/deploy/docker/certs" \
-    --exclude="$BASE/*.tar.gz" \
-    "$BASE"
-
-  echo "完成：$OUT"
-  ls -lh "$OUT" "$BACKUP_DIR/ledger_$STAMP.sql" "$BACKUP_DIR/storage_$STAMP.tar.gz"
+  echo "数据备份完成："
+  ls -lh "$BACKUP_DIR/ledger_$STAMP.sql" "$BACKUP_DIR/storage_$STAMP.tar.gz"
+  echo "将上面两个文件复制到目标项目的 deploy/docker/backups/ 后执行 migrate.sh restore"
 }
 
 do_restore() {
@@ -113,8 +99,8 @@ do_restore() {
   echo "[6/6] 验证 HTTPS 服务..."
   OK=0
   for i in $(seq 1 30); do
-    if docker compose -f "$COMPOSE_FILE" exec -T app env NODE_TLS_REJECT_UNAUTHORIZED=0 node -e \
-      'fetch("https://127.0.0.1:18443/api/v1/health").then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))'; then
+    if docker compose -f "$COMPOSE_FILE" exec -T app node -e \
+      'const https=require("https");https.get("https://127.0.0.1:18443/api/v1/health",{rejectUnauthorized:false},r=>{let d="";r.on("data",c=>d+=c);r.on("end",()=>{try{process.exit(r.statusCode===200&&JSON.parse(d).code===0?0:1)}catch(e){process.exit(1)}})}).on("error",()=>process.exit(1))'; then
       OK=1
       break
     fi

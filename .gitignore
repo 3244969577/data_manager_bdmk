@@ -3,3 +3,4 @@ node_modules/
 storage/
 deploy/docker/certs/
 deploy/docker/backups/
+offline/ledger-images.tar.gz
