@@ -1,0 +1,1717 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>防冲办公室 · 购置设备管理台账查询系统</title>
+<style>
+/* 原生基础布局与控件样式（替代外部 PureCSS，离线可用） */
+.pure-g{display:flex;flex-wrap:wrap;margin:0;padding:0}
+.pure-g>*{box-sizing:border-box}
+.pure-u-1{width:100%}
+.pure-u-1-2{width:50%}
+.pure-u-1-4{width:25%}
+.pure-u-1-5{width:20%}
+.pure-u-4-5{width:80%}
+.pure-input-1{width:100%}
+.pure-form-stacked label{display:block}
+.pure-form input,.pure-form select,.pure-form textarea{box-sizing:border-box}
+.pure-menu{box-sizing:border-box}
+.pure-menu-list{list-style:none;margin:0;padding:0}
+.pure-button{display:inline-block;box-sizing:border-box}
+.pure-button-primary{background:var(--brand);border-color:var(--brand);color:#fff}
+</style>
+<style>
+:root{
+  color-scheme:light;
+  --brand:#1b4b84;
+  --brand-2:#255e9f;
+  --brand-soft:#e9f1fb;
+  --brand-line:#c8dcf3;
+  --bg:#f2f5f9;
+  --surface:#ffffff;
+  --side:#ffffff;
+  --text:#1e2c3c;
+  --text-2:#5a6b7e;
+  --text-3:#8a98a8;
+  --line:#e4eaf1;
+  --line-2:#edf1f6;
+  --green:#0e8a55;
+  --green-bg:#e6f6ee;
+  --amber:#b97609;
+  --amber-bg:#fff4e0;
+  --gray:#6b7888;
+  --gray-bg:#eef1f5;
+  --red:#c13c32;
+  --red-bg:#fdeceb;
+  --radius:8px;
+  --shadow:0 1px 2px rgba(25,48,77,.04),0 1px 3px rgba(25,48,77,.03);
+  --sidebar-w:236px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;height:100%}
+body{
+  font-family:"PingFang SC","Microsoft YaHei","Noto Sans SC","Hiragino Sans GB",sans-serif;
+  background:var(--bg);color:var(--text);font-size:13px;line-height:1.5;
+  -webkit-font-smoothing:antialiased;
+}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+.num{font-variant-numeric:tabular-nums;font-feature-settings:"tnum" 1}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12px}
+
+/* 顶部品牌栏 */
+.topbar{
+  height:62px;background:linear-gradient(90deg,var(--brand) 0%,var(--brand-2) 100%);
+  color:#fff;display:flex;align-items:center;justify-content:space-between;
+  padding:0 20px;position:relative;z-index:30;
+}
+.topbar-left{display:flex;align-items:center;gap:12px;min-width:0}
+.menu-toggle{
+  width:32px;height:32px;border:1px solid rgba(255,255,255,.28);border-radius:6px;
+  background:rgba(255,255,255,.1);color:#fff;display:none;align-items:center;justify-content:center;
+}
+.menu-toggle:hover{background:rgba(255,255,255,.2)}
+.brand-mark{
+  width:32px;height:32px;border-radius:7px;background:rgba(255,255,255,.16);
+  border:1px solid rgba(255,255,255,.24);display:flex;align-items:center;justify-content:center;flex:none;
+}
+.brand-title{font-size:21px;font-weight:700;letter-spacing:.2px;white-space:nowrap}
+.topbar-right{display:flex;align-items:center;gap:12px;flex:none}
+.user-chip{
+  display:inline-flex;align-items:center;gap:7px;background:rgba(255,255,255,.14);
+  border:1px solid rgba(255,255,255,.24);border-radius:6px;padding:5px 9px;font-size:12px;color:#fff;
+}
+.user-chip button{border:0;background:transparent;color:rgba(255,255,255,.82);font-size:11px;padding:0 0 0 4px;cursor:pointer}
+.user-chip button:hover{color:#fff;text-decoration:underline}
+
+/* 主体框架 */
+.shell{display:flex;min-height:calc(100vh - 62px)}
+.sidebar{
+  width:var(--sidebar-w);flex:none;background:var(--side);border-right:1px solid var(--line);
+  display:flex;flex-direction:column;position:sticky;top:0;height:calc(100vh - 62px);
+  overflow:hidden;z-index:25;
+}
+.side-head{
+  padding:16px 16px 12px;display:flex;align-items:center;justify-content:space-between;
+  border-bottom:1px solid var(--line-2);
+}
+.side-head-title{font-size:12px;font-weight:650;color:var(--text-2);letter-spacing:.6px}
+.side-collapse{
+  width:24px;height:24px;border:0;background:transparent;color:var(--text-3);
+  border-radius:5px;display:flex;align-items:center;justify-content:center;
+}
+.side-collapse:hover{background:var(--bg);color:var(--text)}
+.side-tools{padding:8px 10px 4px;border-bottom:1px solid var(--line-2)}
+.side-tool-btn{width:100%;height:32px;border:1px solid var(--line);border-radius:6px;background:#fff;color:var(--text-2);font-size:12.5px;display:flex;align-items:center;gap:8px;padding:0 10px}
+.side-tool-btn:hover{border-color:var(--brand-line);color:var(--brand);background:var(--brand-soft)}
+.side-tool-btn.active{background:var(--brand-soft);border-color:var(--brand-line);color:var(--brand);font-weight:600}
+.side-tool-btn .pending-dot{display:none;margin-left:auto;min-width:18px;height:18px;line-height:18px;text-align:center;padding:0 5px;font-size:11px;font-weight:700;color:#fff;background:#ff5000;border-radius:3px}
+.side-tool-btn.has-pending .pending-dot{display:inline-block}
+.side-scroll{overflow-y:auto;flex:1;padding:8px 10px 16px}
+.side-scroll::-webkit-scrollbar{width:5px}
+.side-scroll::-webkit-scrollbar-thumb{background:#d8e0ea;border-radius:4px}
+.nav-group{margin-bottom:10px}
+.nav-group.system .nav-group-label{font-size:12.5px;color:var(--text);letter-spacing:0;padding-bottom:7px}
+.nav-group.system .nav-group-label .nav-count{margin-left:auto;margin-right:8px}
+.nav-group.system .nav-items{padding-left:9px;margin-left:11px;border-left:1px solid var(--line-2)}
+.nav-group.system .nav-item{padding:7px 9px}
+.nav-group-label{
+  padding:8px 8px 6px;font-size:11px;color:var(--text-3);font-weight:600;letter-spacing:.5px;
+  display:flex;align-items:center;justify-content:space-between;cursor:pointer;user-select:none;
+}
+.nav-group-label:hover{color:var(--text-2)}
+.nav-group-label .caret{transition:transform .18s ease}
+.nav-group.collapsed .nav-items{display:none}
+.nav-group.collapsed .caret{transform:rotate(-90deg)}
+.nav-item{
+  width:100%;border:0;background:transparent;text-align:left;
+  display:flex;align-items:center;gap:9px;padding:8px 9px;border-radius:6px;
+  color:var(--text-2);font-size:12.5px;position:relative;transition:background .15s,color .15s;
+}
+.nav-item:hover{background:#f4f7fb;color:var(--text)}
+.nav-item.active{background:var(--brand-soft);color:var(--brand);font-weight:600}
+.nav-item.active::before{
+  content:"";position:absolute;left:0;top:7px;bottom:7px;width:3px;border-radius:0 3px 3px 0;background:var(--brand);
+}
+.nav-item svg{flex:none;opacity:.8}
+.nav-item.active svg{opacity:1}
+.nav-label{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nav-count{
+  font-size:11px;color:var(--text-3);background:#f1f4f8;border-radius:10px;
+  padding:1px 6px;min-width:22px;text-align:center;flex:none;
+}
+.nav-item.active .nav-count{background:#d6e6fa;color:var(--brand)}
+
+/* 内容区 */
+.main{flex:1;min-width:0;padding:18px 22px 32px}
+.conn-bar{
+  display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+  background:#fff;border:1px solid var(--line);border-radius:var(--radius);
+  padding:9px 14px;margin-bottom:14px;box-shadow:var(--shadow);font-size:12px;color:var(--text-2);
+}
+.conn-bar.connected{border-color:#c9e7d8;background:#f5fbf8}
+.conn-dot{width:7px;height:7px;border-radius:50%;background:#c8842a;flex:none}
+.conn-bar.connected .conn-dot{background:#14a067}
+.conn-bar strong{color:var(--text);font-weight:600}
+.conn-hint{color:var(--text-3);font-size:11.5px}
+.conn-bar .btn{height:28px;font-size:11.5px;padding:0 10px}
+.crumb{font-size:11.5px;color:var(--text-3);display:flex;align-items:center;gap:6px;margin-bottom:7px}
+.crumb b{color:var(--text-2);font-weight:500}
+.page-head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:16px;flex-wrap:wrap}
+.page-title{font-size:20px;font-weight:650;letter-spacing:.2px;margin:0;color:var(--text)}
+.page-desc{font-size:12px;color:var(--text-2);margin:4px 0 0}
+.page-actions{display:flex;gap:8px;align-items:center;justify-content:flex-end;flex-wrap:wrap}
+.btn{
+  height:32px;padding:0 12px;border-radius:6px;border:1px solid var(--line);
+  background:#fff;color:var(--text-2);font-size:12.5px;display:inline-flex;align-items:center;gap:6px;
+  transition:all .15s;white-space:nowrap;
+}
+.btn:hover{border-color:#b9c9dd;color:var(--text);background:#fafcff}
+.btn-primary{background:var(--brand);border-color:var(--brand);color:#fff}
+.btn-primary:hover{background:#153f70;border-color:#153f70;color:#fff}
+.btn-ghost{background:transparent;border-color:transparent;color:var(--text-2)}
+.btn-ghost:hover{background:var(--bg);border-color:transparent}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+
+/* 统计卡片 */
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:14px}
+.stat{
+  background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);
+  padding:15px 18px;box-shadow:var(--shadow);min-width:0;
+}
+.stat-label{font-size:12px;color:var(--text-2);display:flex;align-items:center;justify-content:space-between;gap:8px}
+.stat-icon{width:26px;height:26px;border-radius:6px;background:var(--brand-soft);color:var(--brand);display:flex;align-items:center;justify-content:center}
+.stat-value{font-size:25px;font-weight:680;color:var(--brand);margin-top:8px;letter-spacing:-.4px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stat-sub{font-size:11.5px;color:var(--text-3);margin-top:5px}
+
+/* 筛选栏 */
+.filter-bar{
+  background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);
+  padding:14px 16px;box-shadow:var(--shadow);margin-bottom:14px;
+  display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap;
+}
+.field{display:flex;flex-direction:column;gap:5px;min-width:0}
+.field label{font-size:11.5px;color:var(--text-2);font-weight:500}
+.field .ctrl{
+  height:32px;border:1px solid #d9e1ec;border-radius:6px;background:#fff;
+  padding:0 9px;font-size:12.5px;outline:none;transition:border-color .15s,box-shadow .15s;
+}
+.field .ctrl:focus{border-color:#5b96d6;box-shadow:0 0 0 3px rgba(47,140,235,.12)}
+.field select.ctrl{padding-right:24px;min-width:112px;cursor:pointer}
+.field.search{min-width:210px;flex:1;max-width:280px}
+.field.search .ctrl{width:100%;padding-left:30px}
+.search-wrap{position:relative}
+.search-wrap svg{position:absolute;left:9px;top:8px;color:var(--text-3);pointer-events:none}
+.filter-extra{margin-left:auto;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.checks{display:flex;align-items:center;gap:16px;height:32px;padding-bottom:1px}
+.check{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--text-2);cursor:pointer;white-space:nowrap;user-select:none}
+.check input{width:14px;height:14px;accent-color:var(--brand);cursor:pointer;margin:0}
+.filter-actions{display:flex;gap:8px;align-items:center}
+
+/* 表格卡片 */
+.table-card{
+  background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);
+  box-shadow:var(--shadow);overflow:hidden;
+}
+.table-toolbar{
+  padding:11px 16px;border-bottom:1px solid var(--line-2);display:flex;align-items:center;
+  justify-content:space-between;gap:10px;flex-wrap:wrap;
+}
+.table-toolbar-title{font-size:13px;font-weight:600;display:flex;align-items:center;gap:8px}
+.pill{font-size:11px;font-weight:500;background:var(--brand-soft);color:var(--brand);border-radius:11px;padding:2px 8px}
+.table-toolbar-note{font-size:11.5px;color:var(--text-3)}
+.table-scroll{overflow:auto;max-height:calc(100vh - 380px);min-height:260px}
+table{width:100%;border-collapse:separate;border-spacing:0;white-space:nowrap}
+thead th{
+  position:sticky;top:0;z-index:5;background:#f7f9fc;color:var(--text-2);
+  font-size:11.5px;font-weight:600;text-align:left;padding:10px 12px;
+  border-bottom:1px solid var(--line);user-select:none;
+}
+thead th.sortable{cursor:pointer}
+thead th.sortable:hover{color:var(--brand);background:#f0f5fb}
+thead th .sort-ind{display:inline-block;margin-left:4px;color:var(--text-3);font-size:10px}
+thead th.sorted .sort-ind{color:var(--brand)}
+tbody td{padding:10px 12px;border-bottom:1px solid var(--line-2);font-size:12.5px;color:var(--text)}
+tbody tr:hover td{background:#f8fbff}
+tbody tr:last-child td{border-bottom:0}
+tbody tr{cursor:pointer}
+tbody tr.selected td{background:#eef5fd}
+tbody tr.selected:hover td{background:#e7f0fb}
+.check-col{width:38px;text-align:center;padding-left:8px;padding-right:8px}
+.row-check,#checkAll{width:15px;height:15px;accent-color:var(--brand);cursor:pointer;vertical-align:middle;margin:0}
+.batch-bar{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--text-2);background:var(--brand-soft);border:1px solid #c9ddf3;border-radius:6px;padding:4px 10px}
+.batch-bar b{color:var(--brand);font-size:13px}
+.batch-bar .btn{height:27px;padding:0 9px;font-size:11.5px}
+.batch-link{border:0;background:none;color:var(--brand);cursor:pointer;font-size:11.5px;padding:0 2px}
+.batch-link:hover{text-decoration:underline}
+td.td-muted{color:var(--text-3)}
+td.td-strong{font-weight:650;color:var(--text)}
+td.td-money{text-align:right;font-weight:650;color:var(--text)}
+th.num-col{text-align:right}
+.badge{display:inline-flex;align-items:center;gap:5px;border-radius:11px;padding:2px 8px;font-size:11.5px;font-weight:550}
+.badge::before{content:"";width:5px;height:5px;border-radius:50%;background:currentColor}
+.badge.in{color:var(--green);background:var(--green-bg)}
+.badge.repair{color:var(--amber);background:var(--amber-bg)}
+.badge.idle{color:var(--gray);background:var(--gray-bg)}
+.badge.scrap{color:var(--red);background:var(--red-bg)}
+.tag-photo{display:inline-flex;align-items:center;gap:3px;color:var(--brand);background:var(--brand-soft);border-radius:4px;padding:1px 5px;font-size:10.5px;margin-left:5px}
+.row-link{color:var(--brand);font-size:12px;border:0;background:transparent;padding:2px 4px;border-radius:4px}
+.row-link:hover{background:var(--brand-soft)}
+.empty{padding:52px 20px;text-align:center;color:var(--text-3)}
+.empty svg{opacity:.45;margin-bottom:8px}
+.empty-title{font-size:14px;color:var(--text-2);margin-bottom:4px}
+.pager{
+  padding:10px 16px;border-top:1px solid var(--line-2);display:flex;align-items:center;
+  justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--text-2);
+}
+.pager-right{display:flex;align-items:center;gap:8px}
+.pager .ctrl{height:28px;border:1px solid #d9e1ec;border-radius:5px;background:#fff;padding:0 6px;font-size:12px}
+.page-btns{display:flex;gap:4px}
+.page-btn{
+  min-width:28px;height:28px;padding:0 7px;border:1px solid var(--line);border-radius:5px;
+  background:#fff;color:var(--text-2);font-size:12px;
+}
+.page-btn:hover:not(:disabled){border-color:#b9c9dd;color:var(--brand)}
+.page-btn.active{background:var(--brand);border-color:var(--brand);color:#fff}
+.page-btn:disabled{opacity:.4;cursor:not-allowed}
+
+/* 中央编辑 / 登记弹窗 */
+.overlay{
+  position:fixed;inset:0;background:rgba(18,36,58,.42);z-index:40;
+  opacity:0;pointer-events:none;transition:opacity .2s ease;
+}
+.overlay.show{opacity:1;pointer-events:auto}
+.dialog{
+  position:fixed;left:50%;top:50%;transform:translate(-50%,-48%) scale(.98);
+  width:min(840px,calc(100vw - 32px));max-height:90vh;background:#fff;border-radius:10px;z-index:50;
+  box-shadow:0 20px 60px rgba(18,36,58,.24);display:flex;flex-direction:column;
+  opacity:0;pointer-events:none;transition:all .2s cubic-bezier(.2,.8,.2,1);overflow:hidden;
+}
+.dialog.show{opacity:1;pointer-events:auto;transform:translate(-50%,-50%) scale(1)}
+.dialog-head{padding:16px 22px;border-bottom:1px solid var(--line);display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.dialog-title{font-size:16px;font-weight:650;display:flex;align-items:center;gap:10px;margin:0}
+.dialog-sub{font-size:11.5px;color:var(--text-3);margin-top:3px}
+.close-btn{width:28px;height:28px;border:0;border-radius:6px;background:transparent;color:var(--text-2);display:flex;align-items:center;justify-content:center;flex:none}
+.close-btn:hover{background:var(--bg)}
+.dialog-body{padding:18px 22px;overflow-y:auto;flex:1}
+.dialog-foot{padding:12px 22px;border-top:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:8px;background:#fafbfd}
+.form-sec{margin-bottom:16px}
+.form-sec:last-child{margin-bottom:0}
+.form-sec-title{font-size:12px;font-weight:650;color:var(--text-2);letter-spacing:.4px;padding-bottom:7px;border-bottom:1px solid var(--line-2);margin-bottom:10px}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px 14px}
+.form-item{display:flex;flex-direction:column;gap:4px;min-width:0}
+.form-item.full{grid-column:1 / -1}
+.form-item label{font-size:11.5px;color:var(--text-2);font-weight:500}
+.form-item label .req{color:var(--red);margin-left:2px}
+.form-item input,.form-item select,.form-item textarea{
+  height:32px;border:1px solid #d9e1ec;border-radius:6px;background:#fff;
+  padding:0 10px;font-size:12.5px;outline:none;transition:border-color .15s,box-shadow .15s;width:100%;
+}
+.form-item textarea{height:62px;padding:8px 10px;resize:vertical}
+.form-item input:focus,.form-item select:focus,.form-item textarea:focus{border-color:#5b96d6;box-shadow:0 0 0 3px rgba(47,140,235,.12)}
+.file-list{display:flex;flex-direction:column;gap:8px;margin-bottom:10px}
+.file-row{display:flex;align-items:center;gap:12px;border:1px solid var(--line);border-radius:8px;padding:9px 11px;background:#fcfdff}
+.file-thumb{width:68px;height:50px;border-radius:5px;border:1px solid var(--line);background:#f2f5f9;display:flex;align-items:center;justify-content:center;color:var(--text-3);flex:none;cursor:pointer;text-decoration:none;overflow:hidden}
+.file-thumb img{width:100%;height:100%;object-fit:cover}
+.file-info{flex:1;min-width:0}
+.file-name{font-size:12.5px;font-weight:550;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.file-meta{font-size:11px;color:var(--text-3);margin-top:2px}
+.file-ops{display:flex;gap:6px;flex:none}
+.file-ops .btn,.file-ops a.btn{height:28px;font-size:11.5px;text-decoration:none}
+.btn-danger{color:var(--red)}
+.btn-danger:hover{background:var(--red-bg);border-color:#e6b7b3;color:var(--red)}
+.upload-zone{
+  border:1.5px dashed #c8d8ea;border-radius:8px;background:#f8fbff;padding:20px 14px;text-align:center;
+  transition:all .15s;cursor:pointer;
+}
+.upload-zone:hover,.upload-zone.dragover{border-color:var(--brand);background:var(--brand-soft)}
+.upload-zone-title{font-size:12.5px;color:var(--text-2);margin-top:6px}
+.upload-zone-hint{font-size:11px;color:var(--text-3);margin-top:3px}
+.demo-note{font-size:11px;color:var(--text-3);margin-top:8px;line-height:1.6}
+
+/* 导入弹窗 */
+.modal{
+  position:fixed;left:50%;top:50%;transform:translate(-50%,-46%) scale(.98);width:min(520px,calc(100vw - 32px));
+  background:#fff;border-radius:10px;z-index:60;box-shadow:0 18px 50px rgba(18,36,58,.22);
+  opacity:0;pointer-events:none;transition:all .2s ease;overflow:hidden;
+}
+.modal.show{opacity:1;pointer-events:auto;transform:translate(-50%,-50%) scale(1)}
+.modal-head{padding:16px 20px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between}
+.modal-title{font-size:15px;font-weight:650}
+.modal-body{padding:20px}
+.modal-foot{padding:12px 20px;border-top:1px solid var(--line);display:flex;justify-content:flex-end;gap:8px;background:#fafbfd}
+.import-tip{font-size:12px;color:var(--text-2);line-height:1.7;margin:0 0 12px}
+.import-tip code{background:var(--bg);padding:1px 5px;border-radius:4px;font-size:11.5px;color:var(--brand)}
+.toast{
+  position:fixed;left:50%;bottom:26px;transform:translateX(-50%) translateY(12px);
+  background:#1e2c3c;color:#fff;padding:9px 16px;border-radius:7px;font-size:12.5px;
+  z-index:110;opacity:0;pointer-events:none;transition:all .2s;box-shadow:0 6px 20px rgba(0,0,0,.18);
+}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.drag-mask{
+  position:fixed;inset:0;z-index:90;background:rgba(27,75,132,.55);color:#fff;
+  display:none;align-items:center;justify-content:center;font-size:18px;font-weight:600;
+}
+.drag-mask.show{display:flex;pointer-events:none}
+.drag-mask-box{border:2px dashed rgba(255,255,255,.7);border-radius:14px;padding:44px 64px;text-align:center}
+.drag-mask-box span{display:block;font-size:12.5px;font-weight:400;opacity:.85;margin-top:8px}
+
+/* 轻量口令锁 */
+.login-mask{
+  position:fixed;inset:0;z-index:100;background:linear-gradient(135deg,#173f70 0%,#255e9f 100%);
+  display:none;align-items:center;justify-content:center;padding:16px;
+}
+.login-mask.show{display:flex}
+.login-card{
+  width:min(400px,100%);background:#fff;border-radius:12px;padding:30px 28px;
+  box-shadow:0 24px 60px rgba(8,28,54,.28);
+}
+.login-head{display:flex;align-items:center;gap:11px;margin-bottom:18px}
+.login-logo{
+  width:38px;height:38px;border-radius:9px;background:var(--brand);color:#fff;
+  display:flex;align-items:center;justify-content:center;flex:none;
+}
+.login-title{font-size:16px;font-weight:650;color:var(--text)}
+.login-sub{font-size:11.5px;color:var(--text-3);margin-top:2px}
+.login-field{margin-bottom:12px}
+.login-label{font-size:12px;color:var(--text-2);font-weight:500;display:block;margin-bottom:6px}
+.login-input{
+  width:100%;height:38px;border:1px solid #d9e1ec;border-radius:6px;padding:0 11px;
+  font-size:13.5px;outline:none;transition:border-color .15s,box-shadow .15s;
+}
+.login-input:focus{border-color:#5b96d6;box-shadow:0 0 0 3px rgba(47,140,235,.12)}
+.login-btn{
+  width:100%;height:38px;margin-top:14px;border:0;border-radius:6px;
+  background:var(--brand);color:#fff;font-size:13.5px;font-weight:600;
+}
+.login-btn:hover{background:#153f70}
+.login-error{display:none;margin-top:10px;padding:8px 11px;border-radius:6px;background:var(--red-bg);border:1px solid #e6b7b3;color:var(--red);font-size:12px;line-height:1.5}
+.login-error.show{display:block}
+.login-input.err{border-color:var(--red)}
+.login-note{
+  margin-top:16px;padding:10px 12px;border-radius:6px;background:#f5f8fc;
+  border:1px solid var(--line-2);font-size:11.5px;color:var(--text-2);line-height:1.65;
+}
+.login-note b{color:var(--brand)}
+
+/* 折叠侧栏 */
+body.side-mini{--sidebar-w:60px}
+body.side-mini .side-head{padding:14px 10px;justify-content:center}
+body.side-mini .side-head-title,body.side-mini .nav-label,body.side-mini .nav-count,
+body.side-mini .nav-group-label,body.side-mini .side-tools{display:none}
+body.side-mini .nav-item{justify-content:center;padding:9px 0}
+body.side-mini .nav-item::before{display:none}
+body.side-mini .nav-item.active{background:var(--brand-soft)}
+body.side-mini .nav-items{display:block!important}
+body.side-mini .side-scroll{padding:8px 8px}
+
+@media(max-width:1100px){
+  .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:860px){
+  .menu-toggle{display:flex}
+  .sidebar{position:fixed;left:0;top:62px;bottom:0;height:auto;transform:translateX(-100%);transition:transform .2s;box-shadow:6px 0 20px rgba(0,0,0,.1)}
+  body.side-open .sidebar{transform:translateX(0)}
+  body.side-mini{--sidebar-w:236px}
+  body.side-mini .side-head-title,body.side-mini .nav-label,body.side-mini .nav-count,
+  body.side-mini .nav-group-label,body.side-mini .side-tools{display:block}
+  body.side-mini .side-head-title{display:block}
+  body.side-mini .nav-label,body.side-mini .nav-count{display:block}
+  body.side-mini .nav-item{justify-content:flex-start;padding:8px 9px}
+  body.side-mini .nav-group-label{display:flex}
+  .main{padding:14px}
+  .filter-extra{margin-left:0}
+  .field.search{max-width:none;flex-basis:100%}
+  .table-scroll{max-height:60vh}
+  .stat-value{font-size:21px}
+  .dialog{width:calc(100vw - 20px);max-height:92vh}
+}
+</style>
+<style>
+/* ---------------- PureCSS 集成：栅格间距、表格与表单适配 ---------------- */
+.topbar{min-height:62px;height:auto}
+.topbar-right{justify-content:flex-end}
+.stats,.form-grid{display:flex;flex-wrap:wrap;margin:0 -7px;gap:0}
+.page-head,.pager{gap:0}
+.stats{margin-bottom:7px}
+.stat-col{padding:0 7px;margin-bottom:14px}
+.stat{height:100%}
+.form-item{padding:5px 7px}
+.form-item.full,.form-item.pure-u-1{width:100%}
+.filter-bar > .pure-g > [class*="pure-u"]{padding:0 6px}
+.filter-bar{padding:12px 10px}
+.page-head > [class*="pure-u"]{padding:0 8px}
+.pager > [class*="pure-u"]{padding:0 8px}
+.pager-right{justify-content:flex-end}
+table.pure-table td,table.pure-table th{border-left:0}
+table.pure-table tbody td{border-top:0}
+.pure-menu .nav-group-label{text-transform:none}
+.pure-button.btn{border-radius:6px}
+.btn-primary.pure-button-primary{background:var(--brand);border-color:var(--brand);color:#fff}
+.btn-primary.pure-button-primary:hover{background:#153f70;border-color:#153f70;color:#fff}
+/* 统一所有下拉选择菜单外观，避免跟随系统深色主题 */
+select,.field select.ctrl,.form-item select{
+  appearance:none;-webkit-appearance:none;
+  background-color:#fff;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%235a6b7e' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right 9px center;
+  padding-right:28px;border:1px solid #d9e1ec;border-radius:6px;
+  color:var(--text);font-weight:400;cursor:pointer;color-scheme:light;
+}
+select:focus{outline:none;border-color:#5b96d6;box-shadow:0 0 0 3px rgba(47,140,235,.12)}
+select option,datalist option{background:#fff;color:var(--text);font-weight:400;color-scheme:light}
+.pure-form-stacked .form-item label,.pure-form .field label{display:block;margin-bottom:5px;padding:0}
+.pure-form .ctrl:focus{box-shadow:0 0 0 3px rgba(47,140,235,.12)}
+/* 修正 PureCSS 分数栅格在部分宽度下的亚像素换行 */
+.stat-col{width:calc(25% - 1px)}
+.field.search.pure-u-1-4,.field.pure-u-1-4{width:25%}
+.form-item.pure-u-1-2,.topbar-left,.topbar-right,.page-head > .pure-u-1-2,.pager > .pure-u-1-2{width:calc(50% - 1px)}
+.page-head > .pure-u-1-2:first-child{flex:1 1 220px;min-width:0}
+.page-head > .page-actions{width:auto;flex:0 0 auto;flex-wrap:nowrap}
+@media(max-width:1100px){
+  .stat-col{width:calc(50% - 1px)}
+  .field.search.pure-u-1-4{width:100%}
+  .field.pure-u-1-4{width:50%}
+}
+@media(max-width:860px){
+  .topbar-left,.topbar-right,.page-head > [class*="pure-u"],.pager > [class*="pure-u"],
+  .field.pure-u-1-4,.form-item.pure-u-1-2{width:100%}
+  .page-head > .page-actions{flex-wrap:wrap}
+  .sidebar.pure-u-1-5{width:236px}
+  .main.pure-u-4-5{width:100%}
+}
+@media(max-width:640px){
+  .stat-col{width:100%}
+}
+</style>
+</head>
+<body>
+<header class="topbar pure-g">
+  <div class="topbar-left pure-u-1-2">
+    <button class="menu-toggle" id="menuToggle" title="展开/收起分类菜单" aria-label="分类菜单">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+    </button>
+    <div class="brand-mark" aria-hidden="true">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 17.5h7M17.5 14v7"/></svg>
+    </div>
+    <div>
+      <div class="brand-title">防冲办公室 购置设备管理台账查询系统</div>
+    </div>
+  </div>
+  <div class="topbar-right pure-u-1-2">
+    <span class="user-chip" id="userChip" style="display:none"><span id="userName"></span><button id="logoutBtn" title="退出登录">退出</button></span>
+  </div>
+</header>
+
+<div class="shell pure-g">
+  <aside class="sidebar pure-u-1-5" id="sidebar">
+    <div class="side-head">
+      <span class="side-head-title">数据分类</span>
+      <div style="display:flex;gap:2px">
+        <button class="side-collapse" id="sideCollapse" title="折叠侧栏">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+        </button>
+      </div>
+    </div>
+    <div class="side-tools"><button class="side-tool-btn" id="manageModelsBtn" title="型号管理">型号管理<span class="pending-dot" id="modelPendingCount"></span></button><button class="side-tool-btn" id="manageUsersBtn" title="用户管理" style="display:none">用户管理</button></div>
+    <div class="side-scroll pure-menu" id="navContainer"></div>
+  </aside>
+
+  <main class="main pure-u-4-5">
+    <div id="ledgerView">
+    <div class="conn-bar" id="connBar">
+      <span class="conn-dot"></span>
+      <span id="connText">台账同步：<strong>未连接</strong></span>
+      <span class="conn-hint" id="connHint">登录后自动连接服务端数据库，无需手动指定文件夹</span>
+    </div>
+    <div class="crumb">台账管理 <span>/</span> <b id="crumbName">设备购置总台账</b></div>
+    <div class="page-head pure-g">
+      <div class="pure-u-1-2">
+        <h1 class="page-title" id="pageTitle">设备购置总台账</h1>
+        <p class="page-desc" id="pageDesc">全部购置设备记录，支持按单位、厂家与年份组合筛选</p>
+      </div>
+      <div class="page-actions pure-u-1-2">
+        <button class="btn btn-primary" id="addRecord">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+          新增
+        </button>
+        <button class="btn" id="openImport">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v12m0 0l-4-4m4 4l4-4"/><path d="M4 17v2a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-2"/></svg>
+          从 CSV 导入
+        </button>
+        <button class="btn btn-primary" id="exportTop">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4m0 0l-4 4m4-4l4 4"/><path d="M4 17v2a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-2"/></svg>
+          导出当前结果(CSV)
+        </button>
+      </div>
+    </div>
+
+    <section class="stats" id="stats"></section>
+
+    <section class="filter-bar pure-form pure-form-stacked">
+      <div class="pure-g">
+      <div class="field search pure-u-1-4">
+        <label for="q">关键字搜索</label>
+        <div class="search-wrap">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+          <input id="q" class="ctrl pure-input-1" type="text" placeholder="支持 设备名称 / 规格型号 / 使用地点 / 出厂编号" autocomplete="off">
+        </div>
+      </div>
+      <div class="field pure-u-1-4"><label for="fUnit">使用单位</label><select id="fUnit" class="ctrl pure-input-1"><option value="all">全部</option></select></div>
+      <div class="field pure-u-1-4"><label for="fMaker">生产厂家</label><select id="fMaker" class="ctrl pure-input-1"><option value="all">全部</option></select></div>
+      <div class="field pure-u-1-4"><label for="fYear">购置年份</label><select id="fYear" class="ctrl pure-input-1"><option value="all">全部</option></select></div>
+      <div class="filter-extra pure-u-1">
+        <div class="checks">
+          <label class="check"><input type="checkbox" id="fPhoto"> 含有附件的记录</label>
+        </div>
+        <div class="filter-actions">
+          <button class="btn" id="resetFilter">重置筛选</button>
+        </div>
+      </div>
+      </div>
+    </section>
+
+    <section class="table-card">
+      <div class="table-toolbar">
+        <div class="table-toolbar-title"><span id="tableTitle">设备购置明细</span><span class="pill" id="tableCount">0 条</span></div>
+        <span class="batch-bar" id="batchBar" style="display:none">已选 <b id="selCount">0</b> 条<button class="batch-link" id="selAllFiltered">全选筛选结果</button><button class="batch-link" id="clearSel">取消选择</button><button class="btn btn-danger" id="batchDelete">批量删除</button></span>
+        <span class="table-toolbar-note" id="tableNote">点击表头可排序 · 点击行编辑材料信息与附件</span>
+      </div>
+      <div class="table-scroll" id="tableScroll">
+        <table class="pure-table pure-table-horizontal">
+          <thead>
+            <tr id="theadRow">
+              <th class="check-col"><input type="checkbox" id="checkAll" title="全选本页"></th>
+              <th style="width:52px">序号</th>
+              <th data-sort="name" class="sortable">设备名称<span class="sort-ind"></span></th>
+              <th data-sort="model" class="sortable">规格型号<span class="sort-ind"></span></th>
+              <th data-sort="value" class="sortable num-col">购置价值<span class="sort-ind"></span></th>
+              <th data-sort="buyDate" class="sortable">购置日期<span class="sort-ind"></span></th>
+              <th data-sort="useDate" class="sortable">使用日期<span class="sort-ind"></span></th>
+              <th data-sort="unit" class="sortable">使用单位<span class="sort-ind"></span></th>
+              <th data-sort="place" class="sortable">使用地点<span class="sort-ind"></span></th>
+              <th data-sort="maker" class="sortable">生产厂家<span class="sort-ind"></span></th>
+              <th data-sort="factoryDate" class="sortable">出厂日期<span class="sort-ind"></span></th>
+              <th data-sort="factoryNo" class="sortable">出厂编号<span class="sort-ind"></span></th>
+              <th style="width:62px">操作</th>
+            </tr>
+          </thead>
+          <tbody id="tbody"></tbody>
+        </table>
+      </div>
+      <div class="pager pure-g" id="pager"></div>
+    </section>
+    </div>
+    <section id="modelPage" style="display:none">
+      <div class="crumb">台账管理 <span>/</span> <b>型号管理</b></div>
+      <div class="page-head pure-g">
+        <div class="pure-u-1-2">
+          <h1 class="page-title">型号管理</h1>
+          <p class="page-desc">维护型号代码、型号名称、所属分类与所属系统</p>
+        </div>
+        <div class="page-actions pure-u-1-2">
+          <button class="btn btn-primary" id="modelAddBtn">＋ 新增型号</button>
+        </div>
+      </div>
+      <section class="table-card">
+        <div class="table-toolbar">
+          <div class="table-toolbar-title"><span>型号目录</span><span class="pill" id="modelCount">0 个</span></div>
+          <span class="table-toolbar-note">修改所属分类或所属系统后，侧边栏分类同步更新</span>
+        </div>
+        <div class="table-scroll">
+          <table class="pure-table pure-table-horizontal">
+            <thead><tr><th style="width:52px">序号</th><th>型号代码</th><th>型号名称</th><th>所属分类</th><th>所属系统</th><th>型号设备数</th><th style="width:120px">操作</th></tr></thead>
+            <tbody id="modelTbody"></tbody>
+          </table>
+        </div>
+      </section>
+    </section>
+    <section id="adminPage" style="display:none">
+      <div class="crumb">台账管理 <span>/</span> <b>用户管理</b></div>
+      <div class="page-head pure-g">
+        <div class="pure-u-1-2">
+          <h1 class="page-title">用户管理</h1>
+          <p class="page-desc">管理系统登录账号、角色与启用状态；仅管理员可访问</p>
+        </div>
+        <div class="page-actions pure-u-1-2">
+          <button class="btn btn-primary" id="userAddBtn">＋ 新增账号</button>
+        </div>
+      </div>
+      <section class="table-card">
+        <div class="table-toolbar">
+          <div class="table-toolbar-title"><span>账号列表</span><span class="pill" id="userCount">0 个</span></div>
+          <span class="table-toolbar-note">管理员可管理全部账号；普通用户仅可使用台账功能</span>
+        </div>
+        <div class="table-scroll">
+          <table class="pure-table pure-table-horizontal">
+            <thead><tr><th style="width:52px">序号</th><th>账号</th><th>显示名称</th><th>角色</th><th>状态</th><th>最后登录</th><th style="width:140px">操作</th></tr></thead>
+            <tbody id="userTbody"></tbody>
+          </table>
+        </div>
+      </section>
+    </section>
+  </main>
+</div>
+
+<!-- 中央编辑 / 新增弹窗 -->
+<div class="overlay" id="overlay"></div>
+<div class="dialog" id="editModal" role="dialog" aria-modal="true" aria-label="设备台账编辑">
+  <div class="dialog-head">
+    <div>
+      <h2 class="dialog-title" id="editTitle">编辑设备台账</h2>
+      <div class="dialog-sub" id="editSub"></div>
+    </div>
+    <button class="close-btn" id="closeEdit" aria-label="关闭">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+    </button>
+  </div>
+  <div class="dialog-body" id="editBody"></div>
+  <div class="dialog-foot">
+    <button class="btn btn-danger" id="deleteRecord">删除此条</button>
+    <div style="display:flex;gap:8px">
+      <button class="btn" id="cancelEdit">取消</button>
+      <button class="btn btn-primary" id="saveRecord">保存修改</button>
+    </div>
+  </div>
+</div>
+
+<!-- 导入弹窗 -->
+<div class="modal" id="importModal">
+  <div class="modal-head">
+    <span class="modal-title">导入台账数据 (CSV / Excel)</span>
+    <button class="close-btn" id="closeImport" aria-label="关闭">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+    </button>
+  </div>
+  <div class="modal-body pure-form">
+    <p class="import-tip">将 CSV 或 Excel（.xlsx）文件拖放到此处，或点击选择文件，由后端统一解析并写入数据库。旧版 .xls 请先另存为 .xlsx 或 .csv。首行需包含列名：<code>设备名称</code>、<code>规格型号</code>、<code>购置价值</code>、<code>购置日期</code>；其余字段（使用日期、使用单位、使用地点、生产厂家、出厂日期、出厂编号）为可选项。已登记型号自动归入对应分类；未登记型号将自动新建并归入「未分类」，可在「型号管理」中人工归类。</p>
+    <div class="upload-zone" id="csvDrop">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#1b4b84" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4m0 0L7 9m5-5l5 5"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
+      <div class="upload-zone-title">点击选择 CSV / Excel 文件，或拖拽到此处</div>
+      <div class="upload-zone-hint">文件将上传至后端进行解析与入库</div>
+      <input type="file" id="csvInput" accept=".csv,.xlsx,.xls,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel" style="display:none">
+    </div>
+  </div>
+  <div class="modal-foot"><button class="btn" id="cancelImport">取消</button></div>
+</div>
+
+<!-- 新增规格型号弹窗 -->
+<div class="modal" id="modelModal">
+  <div class="modal-head">
+    <span class="modal-title" id="modelModalTitle">新增规格型号</span>
+    <button class="close-btn" id="closeModel" aria-label="关闭">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+    </button>
+  </div>
+  <div class="modal-body pure-form pure-form-stacked">
+    <p class="import-tip">型号代码：设备的实际型号标识，用于数据匹配与识别（如 SOS-1），须唯一；型号名称：仅在下拉选项和型号列表中显示的说明文字（如「SOS-1 分站」），不影响数据识别。所属分类决定侧边栏归类。</p>
+    <div class="form-item"><label for="mCode">型号代码<span class="req">*</span></label><input id="mCode" class="pure-input-1" placeholder="如 SOS-1"></div>
+    <div class="form-item"><label for="mLabel">型号名称</label><input id="mLabel" class="pure-input-1" placeholder="默认与型号代码相同"></div>
+    <div class="form-item"><label for="mSystem">所属系统<span class="req">*</span></label><select id="mSystem" class="pure-input-1"></select></div>
+    <div class="form-item"><label for="mCategory">所属分类<span class="req">*</span></label><select id="mCategory" class="pure-input-1"></select></div>
+  </div>
+  <div class="modal-foot">
+    <button class="btn" id="cancelModel">取消</button>
+    <button class="btn btn-primary" id="saveModel">保存并创建分类</button>
+  </div>
+</div>
+
+<!-- 新增使用单位 / 生产厂家弹窗 -->
+<div class="modal" id="listModal">
+  <div class="modal-head">
+    <span class="modal-title" id="listModalTitle">新增条目</span>
+    <button class="close-btn" id="closeList" aria-label="关闭">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+    </button>
+  </div>
+  <div class="modal-body pure-form pure-form-stacked">
+    <div class="form-item"><label for="listValue">名称<span class="req">*</span></label><input id="listValue" class="pure-input-1" placeholder="请输入名称"></div>
+  </div>
+  <div class="modal-foot">
+    <button class="btn" id="cancelList">取消</button>
+    <button class="btn btn-primary" id="saveList">保存</button>
+  </div>
+</div>
+
+<!-- 新增 / 编辑账号弹窗 -->
+<div class="modal" id="userModal">
+  <div class="modal-head">
+    <span class="modal-title" id="userModalTitle">新增账号</span>
+    <button class="close-btn" id="closeUserModal" aria-label="关闭">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+    </button>
+  </div>
+  <div class="modal-body pure-form pure-form-stacked">
+    <div class="form-item"><label for="uUsername">账号<span class="req">*</span></label><input id="uUsername" class="pure-input-1" placeholder="字母、数字、下划线、点或短横线"></div>
+    <div class="form-item"><label for="uDisplayName">显示名称</label><input id="uDisplayName" class="pure-input-1" placeholder="默认与账号相同"></div>
+    <div class="form-item"><label for="uPassword" id="uPasswordLabel">密码<span class="req">*</span></label><input id="uPassword" class="pure-input-1" type="password" placeholder="至少6位"></div>
+    <div class="form-item"><label for="uRole">角色</label><select id="uRole" class="pure-input-1"><option value="user">普通用户</option><option value="admin">管理员</option></select></div>
+    <div class="form-item"><label for="uStatus">状态</label><select id="uStatus" class="pure-input-1"><option value="1">启用</option><option value="0">停用</option></select></div>
+  </div>
+  <div class="modal-foot">
+    <button class="btn" id="cancelUserModal">取消</button>
+    <button class="btn btn-primary" id="saveUserModal">保存</button>
+  </div>
+</div>
+
+<!-- 轻量口令锁（仅防误操作，真正隔离由 NAS 目录权限保证） -->
+<div class="login-mask" id="loginMask">
+  <div class="login-card pure-form pure-form-stacked">
+    <div class="login-head">
+      <div class="login-logo">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+      </div>
+      <div><div class="login-title">购置设备管理台账</div><div class="login-sub">防冲办公室 · 服务端同步版</div></div>
+    </div>
+    <div class="login-field">
+      <label class="login-label" for="loginUser">账号</label>
+      <input class="login-input pure-input-1" id="loginUser" type="text" placeholder="请输入账号" autocomplete="username">
+    </div>
+    <div class="login-field">
+      <label class="login-label" for="loginPass">密码</label>
+      <input class="login-input pure-input-1" id="loginPass" type="password" placeholder="请输入密码后按回车" autocomplete="current-password">
+    </div>
+    <button class="login-btn" id="loginBtn">登录台账</button>
+    <div class="login-error" id="loginError" role="alert"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+<div class="drag-mask" id="dragMask"><div class="drag-mask-box">松开以导入 CSV / Excel 台账数据<span>支持 .csv、.xlsx 格式，字段与当前台账保持一致</span></div></div>
+
+<script>
+
+(function(){
+'use strict';
+
+const API_BASE = (window.LEDGER_API_BASE || '').replace(/\/$/, '') + '/api/v1';
+const TOKEN_KEY = 'ledger_token';
+let token = '';
+try { token = localStorage.getItem(TOKEN_KEY) || ''; } catch(e){}
+
+const $ = function(id){ return document.getElementById(id); };
+const esc = function(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); };
+const ICON = {
+  grid:'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>',
+  check:'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8.5 12.3l2.4 2.4 4.7-5"/></svg>',
+  tool:'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L4 17v3h3l5.3-5.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.5-2.5 2-3z"/></svg>',
+  pause:'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M10 9v6M14 9v6"/></svg>',
+  drill:'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 17l9-9 4 4-9 9H4v-4z"/><path d="M13 8l3-3 3 3-3 3"/></svg>',
+  calendar:'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>',
+  building:'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16"/><path d="M16 10h3a1 1 0 0 1 1 1v10M2 21h20M8 8h4M8 12h4M8 16h4"/></svg>',
+  factory:'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21V9l6 4V9l6 4V5h6v16H3z"/><path d="M7 17h2M13 17h2M18 17h1"/></svg>'
+};
+const SYS_ICON = { wz:'grid', yl:'check', zj:'drill', qt:'pause' };
+
+const state = {
+  menu:'all', q:'', unit:'all', maker:'all', year:'all', onlyPhoto:false,
+  sortKey:'', sortDir:'asc', page:1, pageSize:12,
+  editId:null, editMode:'edit', modelEditId:null,
+  selected:{}, collapsedGroups:{}, view:'ledger',
+  draftFiles:[], draftRemoved:[], modelPrev:'', unitPrev:'', makerPrev:''
+};
+let meta = { systems:[], categories:[], models:[], units:[], makers:[], years:[], stats:{} };
+let nav = [];
+let rows = [];
+let total = 0;
+let loggedIn = false;
+let currentUser = null;
+let usersCache = [];
+let toastTimer = null;
+
+function toast(msg){
+  var el = $('toast');
+  el.textContent = msg; el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function(){ el.classList.remove('show'); }, 3200);
+}
+function showLoginError(msg){
+  $('loginError').textContent = msg; $('loginError').classList.add('show');
+  $('loginUser').classList.add('err'); $('loginPass').classList.add('err');
+}
+function clearLoginError(){
+  $('loginError').textContent = ''; $('loginError').classList.remove('show');
+  $('loginUser').classList.remove('err'); $('loginPass').classList.remove('err');
+}
+function fmtMoney(n){
+  var v = Number(n||0);
+  return v.toLocaleString('zh-CN',{minimumFractionDigits:2,maximumFractionDigits:2});
+}
+function fmtSize(n){
+  var v=Number(n||0);
+  if(v<1024) return v+' B';
+  if(v<1048576) return (v/1024).toFixed(1)+' KB';
+  return (v/1048576).toFixed(1)+' MB';
+}
+function isImageFile(f){ return /^image\//i.test(f.mimeType||'') || /\.(png|jpe?g|gif|webp|bmp)$/i.test(f.originalName||''); }
+
+async function api(path, opts){
+  opts = opts || {};
+  var headers = Object.assign({}, opts.headers || {});
+  if(token) headers.Authorization = 'Bearer ' + token;
+  var body = opts.body;
+  if(body && !(body instanceof FormData) && typeof body !== 'string'){
+    body = JSON.stringify(body);
+    headers['Content-Type'] = 'application/json';
+  }
+  var res = await fetch(API_BASE + path, Object.assign({}, opts, { body:body, headers:headers }));
+  var data;
+  try { data = await res.json(); }
+  catch(e){ throw new Error('服务端响应异常（HTTP '+res.status+'）'); }
+  if(res.status === 401 && path !== '/auth/login'){ showLogin(); throw new Error(data.message || '登录已过期'); }
+  if(data.code !== 0) throw new Error(data.message || '操作失败');
+  return data.data;
+}
+
+function updateConnBar(status, hint){
+  var bar = $('connBar');
+  if(status === 'connected') bar.classList.add('connected');
+  else bar.classList.remove('connected');
+  $('connText').innerHTML = '台账同步：<strong>'+esc(status==='connected'?'已连接（服务端数据库）':(status==='connecting'?'连接中':'未连接'))+'</strong>';
+  $('connHint').textContent = hint || '';
+}
+
+function filterParams(){
+  var p = new URLSearchParams();
+  p.set('category', state.menu);
+  if(state.q.trim()) p.set('q', state.q.trim());
+  if(state.unit !== 'all') p.set('unit', state.unit);
+  if(state.maker !== 'all') p.set('maker', state.maker);
+  if(state.year !== 'all') p.set('year', state.year);
+  if(state.onlyPhoto) p.set('hasAttachments', '1');
+  if(state.sortKey){ p.set('sortBy', state.sortKey); p.set('sortOrder', state.sortDir); }
+  return p;
+}
+
+function findCategory(id){
+  for(var g of nav) for(var it of g.items) if(it.id === id) return it;
+  return { id:'all', label:'设备购置总台账', count:0 };
+}
+
+function fillSelects(){
+  function set(id, arr){
+    var el = $(id), cur = el.value || 'all';
+    var list = arr.map(function(v){ return String(v); });
+    el.innerHTML = '<option value="all">全部</option>'+list.map(function(v){ return '<option value="'+esc(v)+'">'+esc(v)+'</option>'; }).join('');
+    el.value = list.indexOf(cur) >= 0 ? cur : 'all';
+  }
+  set('fUnit', (meta.units||[]).map(function(u){ return u.name; }));
+  set('fMaker', (meta.makers||[]).map(function(m){ return m.name; }));
+  set('fYear', meta.years||[]);
+}
+
+function renderNav(){
+  var html = nav.map(function(g){
+    var items = g.items.map(function(it){
+      var icon = it.icon || (g.system ? (SYS_ICON[it.id.slice(0,2)] || 'grid') : 'grid');
+      return '<button class="nav-item pure-menu-link'+(state.view!=='models' && state.menu===it.id?' active':'')+'" data-menu="'+esc(it.id)+'" title="'+esc(it.label)+'">'+
+        ICON[icon]+'<span class="nav-label">'+esc(it.label)+'</span><span class="nav-count num">'+(it.count||0)+'</span></button>';
+    }).join('');
+    var groupCount = g.system ? g.items.slice(1).reduce(function(a,b){ return a+(b.count||0); },0) : null;
+    var collapsed = !!state.collapsedGroups[g.group];
+    return '<div class="nav-group'+(collapsed?' collapsed':'')+(g.system?' system':'')+'">'+
+      '<div class="nav-group-label pure-menu-heading" data-toggle-group data-group="'+esc(g.group)+'"><span>'+esc(g.group)+'</span>'+
+      (groupCount===null?'':'<span class="nav-count num">'+groupCount+'</span>')+
+      '<svg class="caret" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></div>'+
+      '<div class="nav-items">'+items+'</div></div>';
+  }).join('');
+  $('navContainer').innerHTML = html;
+}
+
+function renderStats(stats){
+  var s = stats || {};
+  var cards = [
+    { label:'当前查询记录', value:Number(s.count||0).toLocaleString('zh-CN'), sub:'当前结果共 '+Number(s.count||0)+' 条', ico:'grid' },
+    { label:'当前结果购置价值合计（元）', value:fmtMoney(s.totalValue), sub:'按购置价值字段汇总', ico:'calendar' },
+    { label:'含有附件的记录', value:Number(s.withAttachments||0).toLocaleString('zh-CN'), sub:'当前结果中含有附件的记录数量', ico:'check' },
+    { label:'涉及使用单位', value:Number(s.unitCount||0).toLocaleString('zh-CN'), sub:'按使用单位统计', ico:'tool' }
+  ];
+  $('stats').innerHTML = cards.map(function(c){
+    return '<div class="pure-u-1-4 stat-col"><div class="stat"><div class="stat-label"><span>'+c.label+'</span><span class="stat-icon">'+ICON[c.ico]+'</span></div>'+
+      '<div class="stat-value num" title="'+esc(c.value)+'">'+esc(c.value)+'</div><div class="stat-sub">'+esc(c.sub)+'</div></div></div>';
+  }).join('');
+}
+
+function renderTable(list){
+  var start = (state.page-1)*state.pageSize;
+  $('tableCount').textContent = total+' 条';
+  $('tableTitle').textContent = (state.view==='models'?'型号目录':findCategory(state.menu).label)+' · 明细';
+  if(!list.length){
+    $('tbody').innerHTML = '<tr><td colspan="13"><div class="empty">'+
+      '<svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18"/></svg>'+
+      '<div class="empty-title">没有符合条件的设备记录</div><div>尝试调整左侧分类或清空筛选条件</div></div></td></tr>';
+  }else{
+    $('tbody').innerHTML = list.map(function(d,i){
+      var n = (d.attachments||[]).length;
+      return '<tr data-id="'+d.id+'"'+(state.selected[d.id]?' class="selected"':'')+'>'+
+        '<td class="check-col td-check"><input type="checkbox" class="row-check" data-id="'+d.id+'"'+(state.selected[d.id]?' checked':'')+'></td>'+
+        '<td class="num td-muted">'+(start+i+1)+'</td>'+
+        '<td class="td-strong">'+esc(d.name)+(n?'<span class="tag-photo">附件*'+n+'</span>':'')+'</td>'+
+        '<td>'+esc(d.modelRaw||'-')+'</td>'+
+        '<td class="td-money num">'+fmtMoney(d.value)+'</td>'+
+        '<td class="num">'+esc(d.buyDate||'')+'</td>'+
+        '<td class="num td-muted">'+esc(d.useDate||'-')+'</td>'+
+        '<td>'+esc(d.unit||'-')+'</td>'+
+        '<td>'+esc(d.place||'-')+'</td>'+
+        '<td>'+esc(d.maker||'-')+'</td>'+
+        '<td class="num td-muted">'+esc(d.factoryDate||'-')+'</td>'+
+        '<td class="mono td-muted">'+esc(d.factoryNo||'-')+'</td>'+
+        '<td><button class="row-link" data-detail="'+d.id+'">编辑</button></td>'+
+      '</tr>';
+    }).join('');
+  }
+  var checkedOnPage = list.filter(function(d){ return !!state.selected[d.id]; }).length;
+  var all = $('checkAll');
+  all.checked = list.length>0 && checkedOnPage===list.length;
+  all.indeterminate = checkedOnPage>0 && checkedOnPage<list.length;
+  var selCount = Object.keys(state.selected).length;
+  $('batchBar').style.display = selCount ? 'flex' : 'none';
+  $('tableNote').style.display = selCount ? 'none' : '';
+  $('selCount').textContent = selCount;
+  $('selAllFiltered').style.display = (total && selCount<total) ? '' : 'none';
+  document.querySelectorAll('#theadRow th.sortable').forEach(function(th){
+    var k = th.getAttribute('data-sort');
+    th.classList.toggle('sorted', state.sortKey===k);
+    th.querySelector('.sort-ind').textContent = state.sortKey===k ? (state.sortDir==='asc'?'▲':'▼') : '↕';
+  });
+}
+
+function renderPager(){
+  var totalPages = Math.max(1, Math.ceil(total/state.pageSize));
+  if(state.page>totalPages) state.page = totalPages;
+  var start = (state.page-1)*state.pageSize;
+  var pages = [], p;
+  for(p=1;p<=totalPages;p++){
+    if(p===1||p===totalPages||Math.abs(p-state.page)<=1) pages.push(p);
+    else if(pages[pages.length-1]!=='…') pages.push('…');
+  }
+  var btns = pages.map(function(p){
+    if(p==='…') return '<span style="color:var(--text-3);padding:0 3px">…</span>';
+    return '<button class="page-btn'+(p===state.page?' active':'')+'" data-page="'+p+'">'+p+'</button>';
+  }).join('');
+  $('pager').innerHTML =
+    '<span class="pure-u-1-2">显示第 <b class="num">'+(total?start+1:0)+'–'+Math.min(start+state.pageSize,total)+'</b> 条，共 <b class="num">'+total+'</b> 条</span>'+
+    '<div class="pager-right pure-u-1-2"><span>每页</span><select class="ctrl" id="pageSize"><option value="10"'+(state.pageSize===10?' selected':'')+'>10</option><option value="12"'+(state.pageSize===12?' selected':'')+'>12</option><option value="20"'+(state.pageSize===20?' selected':'')+'>20</option><option value="50"'+(state.pageSize===50?' selected':'')+'>50</option></select><span>条</span>'+btns+'</div>';
+}
+
+function renderModelPage(){
+  var list = meta.models || [];
+  $('modelCount').textContent = list.length+' 个';
+  $('modelTbody').innerHTML = list.map(function(m,i){
+    var sys = (meta.systems||[]).find(function(s){ return s.id===m.system_id; });
+    return '<tr>'+
+      '<td class="num td-muted">'+(i+1)+'</td>'+
+      '<td class="mono td-strong">'+esc(m.code)+'</td>'+
+      '<td>'+esc(m.label)+(m.pending?'<span class="tag-pending" style="margin-left:6px;color:#ff5000;font-size:11px">待归类</span>':'')+'</td>'+
+      '<td>'+esc(m.category_code)+'</td>'+
+      '<td>'+esc(sys?sys.name:m.system_id)+'</td>'+
+      '<td class="num">'+Number(m.model_equipment_count||0)+'</td>'+
+      '<td><button class="row-link" data-model-edit="'+m.id+'">编辑</button> <button class="row-link" data-model-del="'+m.id+'">删除</button></td>'+
+    '</tr>';
+  }).join('');
+}
+
+function isAdmin(){ return !!(currentUser && currentUser.role === 'admin'); }
+
+function render(){
+  if(!loggedIn) return;
+  $('manageUsersBtn').style.display = isAdmin() ? '' : 'none';
+  var pending = (meta.models||[]).filter(function(m){ return m.pending; }).length;
+  $('manageModelsBtn').classList.toggle('has-pending', pending > 0);
+  $('modelPendingCount').textContent = pending > 0 ? String(pending) : '';
+  $('manageModelsBtn').title = pending > 0 ? ('型号管理（'+pending+' 个待归类）') : '型号管理';
+  if(state.view === 'admin' && !isAdmin()){ state.view = 'ledger'; toast('仅管理员可访问用户管理'); }
+  if(state.view === 'admin'){
+    $('ledgerView').style.display = 'none';
+    $('modelPage').style.display = 'none';
+    $('adminPage').style.display = '';
+    renderNav();
+    loadUsers();
+    return;
+  }
+  $('adminPage').style.display = 'none';
+  if(state.view === 'models'){
+    $('ledgerView').style.display = 'none';
+    $('modelPage').style.display = '';
+    renderNav();
+    renderModelPage();
+    return;
+  }
+  $('ledgerView').style.display = '';
+  $('modelPage').style.display = 'none';
+  renderNav();
+  loadRows();
+}
+
+async function loadMeta(){
+  var res = await Promise.all([api('/bootstrap'), api('/nav')]);
+  meta = res[0]; nav = res[1];
+  fillSelects();
+}
+
+async function loadRows(){
+  try{
+    var p = filterParams();
+    p.set('page', state.page);
+    p.set('pageSize', state.pageSize);
+    var d = await api('/equipment?'+p.toString());
+    rows = d.list || [];
+    total = d.total || 0;
+    state.page = d.page || 1;
+    for(var k in state.selected) if(!rows.some(function(r){ return r.id === Number(k); })) delete state.selected[k];
+    renderStats(d.stats);
+    renderTable(rows);
+    renderPager();
+  }catch(e){ toast(e.message); }
+}
+
+function resetFilters(){
+  state.q=''; state.unit='all'; state.maker='all'; state.year='all'; state.onlyPhoto=false;
+  state.sortKey=''; state.sortDir='asc'; state.page=1;
+  $('q').value=''; $('fUnit').value='all'; $('fMaker').value='all'; $('fYear').value='all'; $('fPhoto').checked=false;
+  render();
+}
+
+async function exportCSV(){
+  if(!total){ toast('当前结果为空，无可导出数据'); return; }
+  try{
+    var res = await fetch(API_BASE + '/export?' + filterParams().toString(), { headers: token ? { Authorization:'Bearer '+token } : {} });
+    if(res.status === 401){ showLogin(); throw new Error('登录已过期'); }
+    if(!res.ok){ var d = await res.json().catch(function(){ return {message:'导出失败'}; }); throw new Error(d.message || '导出失败'); }
+    var blob = await res.blob();
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = '设备购置总台账_' + new Date().toISOString().slice(0,10).replace(/-/g,'') + '.csv';
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    setTimeout(function(){ URL.revokeObjectURL(a.href); },1000);
+    toast('已导出 '+total+' 条记录');
+  }catch(e){ toast(e.message); }
+}
+
+/* ---------------- 新增 / 编辑弹窗 ---------------- */
+function modelSelectOptions(cur){
+  var opts = (meta.models||[]).map(function(m){
+    var cat = m.category_code || m.code;
+    return { v:m.code, t:m.label+'（'+m.code+'）'+(cat.toUpperCase()!==m.code.toUpperCase()?' · 属 '+cat:'') };
+  });
+  if(cur && !opts.some(function(o){ return o.v===cur; })) opts.push({ v:cur, t:cur+'（旧型号）' });
+  opts.push({ v:'__new__', t:'＋ 新增型号…' });
+  return opts;
+}
+function catalogSelectOptions(cur, kind){
+  var arr = (kind==='unit'?meta.units:meta.makers).map(function(x){ return x.name; });
+  var newVal = kind==='unit'?'__new_unit__':'__new_maker__';
+  var opts = (kind==='maker'?[{v:'',t:'（不填）'}]:[]).concat(arr.map(function(x){ return {v:x,t:x}; }));
+  if(cur && arr.indexOf(cur)<0) opts.push({ v:cur, t:cur+'（旧条目）' });
+  opts.push({ v:newVal, t:kind==='unit'?'＋ 新增使用单位…':'＋ 新增生产厂家…' });
+  return opts;
+}
+function formItem(key,label,val,o){
+  o=o||{};
+  var req=o.required?'<span class="req">*</span>':'';
+  var ctrl;
+  if(o.select){
+    ctrl='<select id="ef_'+key+'" class="pure-input-1">'+o.select.map(function(p){
+      return '<option value="'+esc(p.v)+'"'+(String(val||'')===String(p.v)?' selected':'')+'>'+esc(p.t)+'</option>';
+    }).join('')+'</select>';
+  }else{
+    ctrl='<input id="ef_'+key+'" class="pure-input-1" type="'+(o.type||'text')+'"'+(o.step?' step="'+o.step+'"':'')+
+      (o.placeholder?' placeholder="'+esc(o.placeholder)+'"':'')+' value="'+esc(val==null?'':val)+'">';
+  }
+  return '<div class="form-item pure-u-1'+(o.full?' full':' pure-u-1-2')+'"><label for="ef_'+key+'">'+label+req+'</label>'+ctrl+'</div>';
+}
+function currentEditFiles(){
+  var base = state.editMode==='create' ? [] : ((currentEditRecord()||{}).attachments||[]);
+  return base.concat(state.draftFiles);
+}
+function currentEditRecord(){ return rows.find(function(x){ return x.id===state.editId; }) || null; }
+function fileListHtml(d){
+  var files = currentEditFiles();
+  if(!files.length) return '<div class="demo-note" style="margin:0 0 10px">暂无附件，可在下方添加。</div>';
+  return '<div class="file-list">'+files.map(function(f,idx){
+    var url = f.url ? (API_BASE + f.url + (f.url.indexOf('?')>=0?'&':'?') + 'token=' + encodeURIComponent(token)) : (f.objectUrl || '');
+    var img = !url
+      ? '<div class="file-thumb" title="附件文件">!</div>'
+      : (isImageFile(f)
+        ? '<a class="file-thumb" href="'+esc(url)+'" target="_blank" rel="noopener"><img src="'+esc(url)+'" alt=""></a>'
+        : '<a class="file-thumb" href="'+esc(url)+'" target="_blank" rel="noopener"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6v6"/></svg></a>');
+    return '<div class="file-row">'+img+
+      '<div class="file-info"><div class="file-name" title="'+esc(f.originalName||f.name)+'">'+esc(f.originalName||f.name)+'</div>'+
+      '<div class="file-meta">'+fmtSize(f.fileSize||f.size)+' · '+esc(f.uploadedAt||'待上传')+'</div></div>'+
+      '<div class="file-ops">'+(url?'<a class="btn" href="'+esc(url)+'" target="_blank" rel="noopener">打开文件</a><a class="btn" href="'+esc(url)+(url.indexOf('?')>=0?'&':'?')+'download=1">下载</a>':'')+
+      '<button class="btn btn-danger" data-remove-file="'+idx+'">移除</button></div></div>';
+  }).join('')+'</div>';
+}
+function fileSectionHtml(d){
+  return '<div class="form-sec-title">附件（'+currentEditFiles().length+'）</div>'+
+    fileListHtml(d)+
+    '<div class="upload-zone" id="fileDrop"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1b4b84" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15l-5-5L5 21"/><circle cx="8.5" cy="8.5" r="2.5"/></svg>'+
+    '<div class="upload-zone-title">点击选择，或将文件拖到此处（可多选）</div>'+
+    '<div class="upload-zone-hint">支持 JPG / PNG / PDF / DOC / XLS 等常见格式，保存时上传至服务端</div>'+
+    '<input type="file" id="fileInput" multiple style="display:none"></div>';
+}
+function renderFileSection(){
+  var el = $('fileSection');
+  if(el) el.innerHTML = fileSectionHtml();
+}
+function renderEditModal(){
+  var d = state.editMode==='edit' ? currentEditRecord() : null;
+  if(state.editMode==='edit' && !d){ closeEdit(); return; }
+  var v = d || {
+    name:'', model:'', value:'', buyDate:new Date().toISOString().slice(0,10),
+    useDate:new Date().toISOString().slice(0,10), unit:'防冲办公室',
+    place:'', maker:'', factoryDate:'', factoryNo:''
+  };
+  $('editTitle').textContent = d ? '编辑设备台账' : '新增设备台账';
+  $('editSub').innerHTML = d ? '编辑材料信息与附件' : '填写材料信息，可同时上传附件';
+  $('deleteRecord').style.display = d ? '' : 'none';
+  $('saveRecord').textContent = d ? '保存修改' : '保存';
+  $('editBody').innerHTML =
+    '<div class="pure-form pure-form-stacked">'+
+    '<div class="form-sec"><div class="form-sec-title">材料信息</div><div class="form-grid">'+
+      formItem('name','设备名称',v.name,{required:true,full:true,placeholder:'请输入设备名称'})+
+      formItem('model','规格型号',v.modelRaw||v.model,{select:modelSelectOptions(v.modelRaw||v.model),required:true})+
+      formItem('value','购置价值（元）',v.value,{required:true,type:'number',step:'0.01',placeholder:'0.00'})+
+      formItem('buyDate','购置日期',v.buyDate,{required:true,type:'date'})+
+      formItem('useDate','使用日期',v.useDate||'',{type:'date'})+
+      formItem('unit','使用单位',v.unit,{select:catalogSelectOptions(v.unit,'unit'),required:true})+
+      formItem('place','使用地点',v.place)+
+      formItem('maker','生产厂家',v.maker||'',{select:catalogSelectOptions(v.maker,'maker')})+
+      formItem('factoryDate','出厂日期',v.factoryDate||'',{type:'date'})+
+      formItem('factoryNo','出厂编号',v.factoryNo||'')+
+    '</div></div>'+
+    '<div class="form-sec" id="fileSection">'+fileSectionHtml()+'</div>'+
+    '</div>';
+  polishButtons();
+  state.modelPrev = v.modelRaw||v.model||''; state.unitPrev = v.unit||''; state.makerPrev = v.maker||'';
+}
+function polishButtons(){
+  $('overlay').classList.add('show');
+  $('editModal').classList.add('show');
+}
+function openEdit(mode,id){
+  state.editMode = mode;
+  state.editId = mode==='edit' ? Number(id) : null;
+  state.draftFiles = [];
+  state.draftRemoved = [];
+  renderEditModal();
+}
+function closeEdit(){
+  state.draftFiles.forEach(function(f){ if(f.objectUrl) URL.revokeObjectURL(f.objectUrl); });
+  state.draftFiles = []; state.draftRemoved = [];
+  $('overlay').classList.remove('show');
+  $('editModal').classList.remove('show');
+}
+function handleFiles(list){
+  for(var f of Array.from(list||[])){
+    state.draftFiles.push({ name:f.name, originalName:f.name, size:f.size, mimeType:f.type, objectUrl:URL.createObjectURL(f), file:f });
+  }
+  renderFileSection();
+}
+async function saveEdit(){
+  var g = function(k){ var el=$('ef_'+k); return el ? String(el.value).trim() : ''; };
+  var fd = new FormData();
+  ['name','model','value','buyDate','useDate','unit','place','maker','factoryDate','factoryNo'].forEach(function(k){ fd.append(k, g(k)); });
+  if(state.draftRemoved.length) fd.append('removedAttachmentIds', JSON.stringify(state.draftRemoved));
+  state.draftFiles.forEach(function(f){ fd.append('files', f.file, f.name); });
+  try{
+    var url = state.editMode==='create' ? '/equipment' : '/equipment/'+state.editId;
+    await api(url, { method: state.editMode==='create'?'POST':'PUT', body: fd });
+    closeEdit();
+    await loadMeta();
+    render();
+    toast(state.editMode==='create'?'已登记新设备':'已保存修改');
+  }catch(e){ toast(e.message); }
+}
+async function deleteEdit(){
+  if(state.editMode!=='edit') return;
+  if(!confirm('确定删除这条设备记录及其附件吗？')) return;
+  try{
+    await api('/equipment/'+state.editId, { method:'DELETE' });
+    delete state.selected[state.editId];
+    closeEdit();
+    await loadMeta();
+    render();
+    toast('已删除设备记录');
+  }catch(e){ toast(e.message); }
+}
+async function batchDelete(){
+  var ids = Object.keys(state.selected).map(Number);
+  if(!ids.length) return;
+  if(!confirm('确定删除选中的 '+ids.length+' 条设备记录及其附件吗？')) return;
+  try{
+    var d = await api('/equipment/batch-delete', { method:'POST', body:{ ids:ids } });
+    state.selected = {};
+    await loadMeta();
+    render();
+    toast('已删除 '+d.deleted+' 条记录');
+  }catch(e){ toast(e.message); }
+}
+
+/* ---------------- 导入 ---------------- */
+function openImport(){ $('overlay').classList.add('show'); $('importModal').classList.add('show'); }
+function closeImport(){ $('overlay').classList.remove('show'); $('importModal').classList.remove('show'); }
+async function importTableFile(file){
+  if(!file) return;
+  var fd = new FormData(); fd.append('file', file, file.name);
+  try{
+    toast('正在导入，请稍候…');
+    var d = await api('/import', { method:'POST', body:fd });
+    closeImport();
+    state.menu = 'all'; state.page = 1;
+    await loadMeta();
+    render();
+    toast(d.message);
+  }catch(e){ toast('导入失败：'+e.message); }
+}
+
+/* ---------------- 型号管理弹窗 ---------------- */
+function categoryDefs(sys){
+  var defs=[], seen={};
+  (meta.categories||[]).forEach(function(c){
+    if(c.system_id!==sys || seen[c.category_code.toUpperCase()]) return;
+    seen[c.category_code.toUpperCase()] = true;
+    defs.push(c);
+  });
+  return defs;
+}
+function fillCategoryOptions(sys, code, selectedCat){
+  var defs = categoryDefs(sys);
+  var opts = defs.map(function(d){ return { v:d.category_code, t:d.label+'（'+d.category_code+'）' }; });
+  opts.push({ v:'__new_cat__', t:'＋ 新建分类' });
+  $('mCategory').innerHTML = opts.map(function(o){ return '<option value="'+esc(o.v)+'">'+esc(o.t)+'</option>'; }).join('');
+  var up = String(code||'').trim().toUpperCase();
+  var hit = up ? defs.find(function(d){ return up.indexOf(d.category_code.toUpperCase())===0; }) : null;
+  var suggested = selectedCat || (hit ? hit.category_code : '') || '__new_cat__';
+  $('mCategory').value = defs.some(function(d){ return d.category_code.toUpperCase()===String(suggested).toUpperCase(); }) ? suggested : '__new_cat__';
+}
+function openModelModal(editId){
+  state.modelEditId = editId || null;
+  var cur = editId ? (meta.models||[]).find(function(x){ return String(x.id)===String(editId); }) : null;
+  $('modelModalTitle').textContent = cur ? '编辑规格型号' : '新增规格型号';
+  $('saveModel').textContent = cur ? '保存修改' : '保存并创建分类';
+  $('mCode').readOnly = !!cur;
+  $('mCode').value = cur ? cur.code : '';
+  $('mLabel').value = cur ? cur.label : '';
+  $('mSystem').innerHTML = (meta.systems||[]).map(function(s){ return '<option value="'+esc(s.id)+'">'+esc(s.name)+'</option>'; }).join('');
+  $('mSystem').value = cur ? cur.system_id : ((meta.systems||[])[0]||{}).id;
+  fillCategoryOptions($('mSystem').value, cur?cur.code:'', cur?cur.category_code:'');
+  $('overlay').classList.add('show');
+  $('modelModal').classList.add('show');
+  (cur ? $('mLabel') : $('mCode')).focus();
+}
+function closeModelModal(){
+  $('overlay').classList.remove('show');
+  $('modelModal').classList.remove('show');
+  state.modelEditId = null;
+}
+async function saveModel(){
+  var code = $('mCode').value.trim();
+  var label = $('mLabel').value.trim() || code;
+  var sys = $('mSystem').value;
+  var cat = $('mCategory').value;
+  if(cat === '__new_cat__') cat = code;
+  if(!code){ toast('请填写型号代码'); $('mCode').focus(); return; }
+  try{
+    var body = { label:label, systemId:sys, categoryCode:cat };
+    if(state.modelEditId){
+      await api('/catalogs/models/'+state.modelEditId, { method:'PUT', body:body });
+    }else{
+      await api('/catalogs/models', { method:'POST', body:Object.assign({ code:code }, body) });
+    }
+    closeModelModal();
+    await loadMeta();
+    render();
+    toast(state.modelEditId ? '已更新型号 '+code+'（分类：'+cat+'）' : '已新增型号 '+code+'，归入「'+cat+'」分类');
+  }catch(e){ toast(e.message); }
+}
+async function deleteModel(id){
+  var m = (meta.models||[]).find(function(x){ return String(x.id)===String(id); });
+  var cnt = m ? Number(m.model_equipment_count||0) : 0;
+  if(cnt > 0){
+    toast('型号「'+(m?m.code:'')+'」下仍有 '+cnt+' 条设备数据，请先删除或调整这些设备');
+    return;
+  }
+  if(!confirm('确定删除型号「'+(m?m.code:'')+'」吗？')) return;
+  try{
+    await api('/catalogs/models/'+id, { method:'DELETE' });
+    await loadMeta();
+    render();
+    toast('已删除型号');
+  }catch(e){ toast(e.message); }
+}
+function openListModal(kind){
+  $('listModal').dataset.kind = kind;
+  $('listModalTitle').textContent = kind==='unit' ? '新增使用单位' : '新增生产厂家';
+  $('listValue').value = '';
+  $('overlay').classList.add('show');
+  $('listModal').classList.add('show');
+  $('listValue').focus();
+}
+function closeListModal(){ $('overlay').classList.remove('show'); $('listModal').classList.remove('show'); }
+async function saveList(){
+  var kind = $('listModal').dataset.kind || 'unit';
+  var val = $('listValue').value.trim();
+  if(!val){ toast('请填写名称'); $('listValue').focus(); return; }
+  try{
+    await api(kind==='unit'?'/catalogs/units':'/catalogs/makers', { method:'POST', body:{ name:val } });
+    closeListModal();
+    await loadMeta();
+    if($('editModal').classList.contains('show')){
+      var selId = kind==='unit' ? 'ef_unit' : 'ef_maker';
+      var sel = $(selId);
+      if(sel && !Array.from(sel.options).some(function(o){ return o.value===val; })){
+        var opt = document.createElement('option'); opt.value=val; opt.textContent=val;
+        sel.insertBefore(opt, sel.lastElementChild);
+      }
+      if(sel) sel.value = val;
+      if(kind==='unit') state.unitPrev=val; else state.makerPrev=val;
+    }
+    render();
+    toast('已新增'+(kind==='unit'?'使用单位':'生产厂家')+'：'+val);
+  }catch(e){ toast(e.message); }
+}
+
+/* ---------------- 用户管理（仅管理员） ---------------- */
+async function loadUsers(){
+  try{
+    var list = await api('/admin/users');
+    usersCache = list;
+    $('userCount').textContent = list.length+' 个';
+    $('userTbody').innerHTML = list.map(function(u,i){
+      return '<tr>'+
+        '<td class="num td-muted">'+(i+1)+'</td>'+
+        '<td class="mono td-strong">'+esc(u.username)+(u.id===currentUser.id?' <span style="color:#ff5000;font-size:11px">当前</span>':'')+'</td>'+
+        '<td>'+esc(u.display_name||'')+'</td>'+
+        '<td>'+(u.role==='admin'?'<span class="tag-photo" style="background:#ffb800;color:#111">管理员</span>':'普通用户')+'</td>'+
+        '<td>'+(u.status===1?'启用':'<span style="color:#ff5000">停用</span>')+'</td>'+
+        '<td class="num td-muted">'+esc(u.last_login_at||'-')+'</td>'+
+        '<td><button class="row-link" data-user-edit="'+u.id+'">编辑</button> <button class="row-link" data-user-del="'+u.id+'">删除</button></td>'+
+      '</tr>';
+    }).join('');
+  }catch(e){ toast(e.message); }
+}
+function openUserModal(id){
+  var u = id ? usersCache.find(function(x){ return String(x.id)===String(id); }) : null;
+  state.userEditId = u ? u.id : null;
+  $('userModalTitle').textContent = u ? '编辑账号' : '新增账号';
+  $('saveUserModal').textContent = u ? '保存修改' : '创建账号';
+  $('uUsername').value = u ? u.username : '';
+  $('uUsername').readOnly = !!u;
+  $('uDisplayName').value = u ? (u.display_name||'') : '';
+  $('uPassword').value = '';
+  $('uPasswordLabel').innerHTML = u ? '重设密码（留空则不修改）' : '密码<span class="req">*</span>';
+  $('uRole').value = u ? u.role : 'user';
+  $('uStatus').value = u ? String(u.status) : '1';
+  $('overlay').classList.add('show');
+  $('userModal').classList.add('show');
+  $('uUsername').focus();
+}
+function closeUserModal(){
+  $('overlay').classList.remove('show');
+  $('userModal').classList.remove('show');
+  state.userEditId = null;
+}
+async function saveUser(){
+  var body = {
+    username: $('uUsername').value.trim(),
+    displayName: $('uDisplayName').value.trim(),
+    password: $('uPassword').value,
+    role: $('uRole').value,
+    status: Number($('uStatus').value)
+  };
+  if(!state.userEditId && (!body.username || !body.password)){ toast('请填写账号和密码'); return; }
+  try{
+    if(state.userEditId){
+      await api('/admin/users/'+state.userEditId, { method:'PUT', body:body });
+    }else{
+      await api('/admin/users', { method:'POST', body:body });
+    }
+    closeUserModal();
+    await loadUsers();
+    toast(state.userEditId ? '已更新账号' : '已创建账号：'+body.username);
+  }catch(e){ toast(e.message); }
+}
+async function deleteUser(id){
+  try{
+    await api('/admin/users/'+id, { method:'DELETE' });
+    await loadUsers();
+    toast('已删除账号');
+  }catch(e){ toast(e.message); }
+}
+
+/* ---------------- 登录 ---------------- */
+function showLogin(){
+  loggedIn = false; currentUser = null; token = '';
+  state.view = 'ledger';
+  $('manageUsersBtn').style.display = 'none';
+  $('adminPage').style.display = 'none';
+  try { localStorage.removeItem(TOKEN_KEY); } catch(e){}
+  $('loginMask').classList.add('show');
+  $('userChip').style.display = 'none';
+  updateConnBar('disconnected', '登录后将自动连接服务端数据库，无需手动指定文件夹');
+  rows = []; total = 0; state.selected = {};
+  renderTable([]); renderPager(); $('stats').innerHTML = '';
+}
+function doLogin(){
+  var u = $('loginUser').value.trim();
+  var p = $('loginPass').value;
+  if(!u || !p){ showLoginError('请输入账号和密码'); $('loginPass').select(); return; }
+  api('/auth/login', { method:'POST', body:{ username:u, password:p } })
+    .then(function(d){
+      clearLoginError();
+      token = d.token;
+      try { localStorage.setItem(TOKEN_KEY, token); } catch(e){}
+      loggedIn = true;
+      $('loginMask').classList.remove('show');
+      $('loginPass').value = '';
+      $('userChip').style.display = '';
+      currentUser = d.user;
+      $('userName').textContent = (d.user.displayName || d.user.username) + (d.user.role==='admin'?'（管理员）':'');
+      updateConnBar('connecting', '正在读取服务端台账数据…');
+      return loadMeta().then(function(){ render(); updateConnBar('connected','数据由服务端统一保存至数据库与附件目录，无需手动指定文件夹'); });
+    })
+    .catch(function(e){ showLoginError(e.message); $('loginPass').select(); });
+}
+
+/* ---------------- 事件绑定 ---------------- */
+$('navContainer').addEventListener('click',function(e){
+  var grp = e.target.closest('[data-toggle-group]');
+  if(grp){
+    var name = grp.getAttribute('data-group');
+    var isCollapsed = grp.parentElement.classList.toggle('collapsed');
+    if(name) state.collapsedGroups[name] = isCollapsed;
+    return;
+  }
+  var btn = e.target.closest('[data-menu]');
+  if(!btn) return;
+  state.view = 'ledger';
+  state.menu = btn.getAttribute('data-menu');
+  state.page = 1;
+  resetFilters();
+  document.body.classList.remove('side-open');
+});
+$('sideCollapse').addEventListener('click',function(){
+  if(window.innerWidth<=860){ document.body.classList.remove('side-open'); return; }
+  document.body.classList.toggle('side-mini');
+});
+$('menuToggle').addEventListener('click',function(){ document.body.classList.toggle('side-open'); });
+
+var qTimer;
+$('q').addEventListener('input',function(e){
+  var v=e.target.value;
+  clearTimeout(qTimer);
+  qTimer=setTimeout(function(){ state.q=v; state.page=1; loadRows(); },160);
+});
+[['fUnit','unit'],['fMaker','maker'],['fYear','year']].forEach(function(p){
+  $(p[0]).addEventListener('change',function(e){ state[p[1]]=e.target.value; state.page=1; loadRows(); });
+});
+$('fPhoto').addEventListener('change',function(e){ state.onlyPhoto=e.target.checked; state.page=1; loadRows(); });
+$('resetFilter').addEventListener('click',resetFilters);
+$('exportTop').addEventListener('click',exportCSV);
+
+$('theadRow').addEventListener('click',function(e){
+  var th=e.target.closest('th[data-sort]');
+  if(!th) return;
+  var k=th.getAttribute('data-sort');
+  if(state.sortKey===k) state.sortDir = state.sortDir==='asc'?'desc':'asc';
+  else { state.sortKey=k; state.sortDir='asc'; }
+  loadRows();
+});
+$('theadRow').addEventListener('change',function(e){
+  if(e.target.id!=='checkAll') return;
+  var checked=e.target.checked;
+  rows.forEach(function(d){
+    if(checked) state.selected[d.id]=true;
+    else delete state.selected[d.id];
+  });
+  renderTable(rows);
+});
+$('tbody').addEventListener('change',function(e){
+  var cb=e.target.closest('.row-check');
+  if(!cb) return;
+  var id=Number(cb.getAttribute('data-id'));
+  if(cb.checked) state.selected[id]=true;
+  else delete state.selected[id];
+  renderTable(rows);
+});
+$('tbody').addEventListener('click',function(e){
+  if(e.target.closest('.td-check')) return;
+  var tr=e.target.closest('tr[data-id]');
+  if(tr) openEdit('edit',Number(tr.getAttribute('data-id')));
+});
+$('selAllFiltered').addEventListener('click',function(){
+  rows.forEach(function(d){ state.selected[d.id]=true; });
+  renderTable(rows);
+});
+$('clearSel').addEventListener('click',function(){ state.selected={}; renderTable(rows); });
+$('batchDelete').addEventListener('click',batchDelete);
+$('addRecord').addEventListener('click',function(){ openEdit('create'); });
+$('pager').addEventListener('click',function(e){
+  var b=e.target.closest('[data-page]');
+  if(!b||b.disabled) return;
+  state.page=Number(b.getAttribute('data-page'));
+  loadRows();
+});
+$('pager').addEventListener('change',function(e){
+  if(e.target.id==='pageSize'){ state.pageSize=Number(e.target.value); state.page=1; loadRows(); }
+});
+
+$('overlay').addEventListener('click',function(){ closeEdit(); closeImport(); closeModelModal(); closeListModal(); closeUserModal(); });
+$('closeEdit').addEventListener('click',closeEdit);
+$('cancelEdit').addEventListener('click',closeEdit);
+$('saveRecord').addEventListener('click',saveEdit);
+$('deleteRecord').addEventListener('click',deleteEdit);
+async function removeAttachment(idx){
+  var baseLen = state.editMode==='create' ? 0 : ((currentEditRecord()||{}).attachments||[]).length;
+  if(idx >= baseLen){
+    var f=state.draftFiles.splice(idx-baseLen,1)[0];
+    if(f && f.objectUrl) URL.revokeObjectURL(f.objectUrl);
+    renderFileSection();
+    return;
+  }
+  var cur=currentEditFiles()[idx];
+  if(!cur || !cur.id) return;
+  try{
+    await api('/attachments/'+cur.id, { method:'DELETE' });
+    var rec=currentEditRecord();
+    if(rec && rec.attachments) rec.attachments = rec.attachments.filter(function(a){ return String(a.id)!==String(cur.id); });
+    state.draftRemoved = state.draftRemoved.filter(function(id){ return String(id)!==String(cur.id); });
+    renderFileSection();
+    await loadRows();
+    renderFileSection();
+    toast('已移除附件');
+  }catch(e){ toast(e.message); }
+}
+$('editBody').addEventListener('click',function(e){
+  var rm=e.target.closest('[data-remove-file]');
+  if(rm){ removeAttachment(Number(rm.getAttribute('data-remove-file'))); return; }
+  if(e.target.closest('#fileDrop')) $('fileInput').click();
+});
+$('editBody').addEventListener('change',function(e){
+  if(e.target.id==='fileInput' && e.target.files.length){ handleFiles(e.target.files); e.target.value=''; }
+  if(e.target.id==='ef_buyDate' && state.editMode==='create' && $('ef_useDate')) $('ef_useDate').value=e.target.value;
+  if(e.target.id==='ef_model'){
+    if(e.target.value==='__new__'){ e.target.value=state.modelPrev||''; openModelModal(); }
+    else state.modelPrev=e.target.value;
+  }
+  if(e.target.id==='ef_unit'){
+    if(e.target.value==='__new_unit__'){ e.target.value=state.unitPrev||''; openListModal('unit'); }
+    else state.unitPrev=e.target.value;
+  }
+  if(e.target.id==='ef_maker'){
+    if(e.target.value==='__new_maker__'){ e.target.value=state.makerPrev||''; openListModal('maker'); }
+    else state.makerPrev=e.target.value;
+  }
+});
+$('editBody').addEventListener('dragover',function(e){
+  var zone=e.target.closest('#fileDrop');
+  if(zone){ e.preventDefault(); zone.classList.add('dragover'); }
+});
+$('editBody').addEventListener('dragleave',function(e){
+  var zone=e.target.closest('#fileDrop');
+  if(zone) zone.classList.remove('dragover');
+});
+$('editBody').addEventListener('drop',function(e){
+  var zone=e.target.closest('#fileDrop');
+  if(zone){
+    e.preventDefault(); e.stopPropagation(); dragDepth=0; $('dragMask').classList.remove('show');
+    zone.classList.remove('dragover');
+    if(e.dataTransfer.files.length) handleFiles(e.dataTransfer.files);
+  }
+});
+
+$('manageModelsBtn').addEventListener('click',function(){ state.view='models'; render(); });
+$('manageUsersBtn').addEventListener('click',function(){ if(!isAdmin()){ toast('仅管理员可访问用户管理'); return; } state.view='admin'; render(); });
+$('userAddBtn').addEventListener('click',function(){ openUserModal(); });
+$('userTbody').addEventListener('click',function(e){
+  var ed=e.target.closest('[data-user-edit]');
+  if(ed){ openUserModal(ed.getAttribute('data-user-edit')); return; }
+  var dl=e.target.closest('[data-user-del]');
+  if(dl && confirm('确定删除该账号吗？')) deleteUser(dl.getAttribute('data-user-del'));
+});
+$('closeUserModal').addEventListener('click',closeUserModal);
+$('cancelUserModal').addEventListener('click',closeUserModal);
+$('saveUserModal').addEventListener('click',saveUser);
+$('modelAddBtn').addEventListener('click',function(){ openModelModal(); });
+$('modelTbody').addEventListener('click',function(e){
+  var ed=e.target.closest('[data-model-edit]');
+  if(ed){ openModelModal(ed.getAttribute('data-model-edit')); return; }
+  var dl=e.target.closest('[data-model-del]');
+  if(dl){ deleteModel(dl.getAttribute('data-model-del')); }
+});
+$('closeModel').addEventListener('click',closeModelModal);
+$('cancelModel').addEventListener('click',closeModelModal);
+$('saveModel').addEventListener('click',saveModel);
+$('mSystem').addEventListener('change',function(){ fillCategoryOptions(this.value, $('mCode').value, ''); });
+$('mCode').addEventListener('input',function(){
+  if(state.modelEditId) return;
+  var def=categoryDefs($('mSystem').value).find(function(d){ return this.value.trim().toUpperCase().indexOf(d.category_code.toUpperCase())===0; }.bind(this));
+  if(def) $('mCategory').value=def.category_code;
+});
+$('closeList').addEventListener('click',closeListModal);
+$('cancelList').addEventListener('click',closeListModal);
+$('saveList').addEventListener('click',saveList);
+
+$('openImport').addEventListener('click',openImport);
+$('closeImport').addEventListener('click',closeImport);
+$('cancelImport').addEventListener('click',closeImport);
+$('csvDrop').addEventListener('click',function(){ $('csvInput').click(); });
+$('csvInput').addEventListener('change',function(e){ if(e.target.files[0]) importTableFile(e.target.files[0]); e.target.value=''; });
+$('csvDrop').addEventListener('dragover',function(e){ e.preventDefault(); e.stopPropagation(); $('csvDrop').classList.add('dragover'); });
+$('csvDrop').addEventListener('dragleave',function(){ $('csvDrop').classList.remove('dragover'); });
+$('csvDrop').addEventListener('drop',function(e){
+  e.preventDefault(); e.stopPropagation(); dragDepth=0; $('dragMask').classList.remove('show');
+  $('csvDrop').classList.remove('dragover');
+  if(e.dataTransfer.files[0]) importTableFile(e.dataTransfer.files[0]);
+});
+
+var dragDepth=0;
+window.addEventListener('dragenter',function(e){ if(e.dataTransfer && Array.from(e.dataTransfer.types||[]).indexOf('Files')>=0){ dragDepth++; $('dragMask').classList.add('show'); } });
+window.addEventListener('dragover',function(e){ e.preventDefault(); });
+window.addEventListener('dragleave',function(){ dragDepth=Math.max(0,dragDepth-1); if(dragDepth===0) $('dragMask').classList.remove('show'); });
+window.addEventListener('drop',function(e){
+  e.preventDefault(); dragDepth=0; $('dragMask').classList.remove('show');
+  var f=e.dataTransfer && e.dataTransfer.files[0];
+  if(f && /\.(csv|xlsx|xls)$/i.test(f.name)) importTableFile(f);
+  else if(f) toast('请拖入 .csv / .xlsx / .xls 格式的台账文件');
+});
+
+$('loginBtn').addEventListener('click',doLogin);
+$('loginUser').addEventListener('keydown',function(e){ if(e.key==='Enter') $('loginPass').focus(); });
+$('loginPass').addEventListener('keydown',function(e){ if(e.key==='Enter') doLogin(); });
+$('loginUser').addEventListener('input',clearLoginError);
+$('loginPass').addEventListener('input',clearLoginError);
+$('logoutBtn').addEventListener('click',function(){
+  showLogin();
+  var last=''; try{ last = localStorage.getItem('ledger_last_user')||''; }catch(e){}
+  $('loginUser').value=last; $('loginPass').value='';
+  setTimeout(function(){ (last ? $('loginPass') : $('loginUser')).focus(); },50);
+});
+document.addEventListener('keydown',function(e){
+  if(e.key==='Escape' && loggedIn){ closeEdit(); closeImport(); closeModelModal(); closeListModal(); closeUserModal(); }
+});
+
+/* ---------------- 启动 ---------------- */
+$('loginMask').classList.add('show');
+updateConnBar('disconnected', '登录后将自动连接服务端数据库，无需手动指定文件夹');
+var savedUser=''; try{ savedUser = localStorage.getItem('ledger_last_user')||''; }catch(e){}
+$('loginUser').value=savedUser;
+if(token){
+  updateConnBar('connecting', '正在恢复登录状态…');
+  api('/auth/me').then(function(u){
+    loggedIn = true;
+    currentUser = u;
+    $('userChip').style.display = '';
+    $('userName').textContent = (u.displayName || u.username) + (u.role==='admin'?'（管理员）':'');
+    $('loginMask').classList.remove('show');
+    return loadMeta().then(function(){ render(); updateConnBar('connected','数据由服务端统一保存至数据库与附件目录，无需手动指定文件夹'); });
+  }).catch(function(){ showLogin(); });
+}
+setTimeout(function(){ (savedUser ? $('loginPass') : $('loginUser')).focus(); },50);
+})();
+
+</script>
+</body>
+</html>

@@ -1,0 +1,139 @@
+# Docker 部署指南
+
+本目录存放容器化配置。构建上下文为项目根目录，因此 `.dockerignore` 放在项目根目录；在服务器上把整个项目目录（排除 `node_modules`、`.env`、`storage`、`test`）上传到 `/opt/equipment-ledger` 后，进入 `deploy/docker/` 操作。
+
+## 文件说明
+
+| 文件 | 用途 |
+| --- | --- |
+| `Dockerfile` | 应用镜像：Node 20 Alpine + `npm ci --omit=dev` + 后端与前端文件 |
+| `../../.dockerignore` | 排除 `node_modules`、`.env`、`storage`、`test` 等不必要文件 |
+| `docker-compose.yml` | 编排 `mysql:8.0` 与应用容器，配置持久化卷与健康检查 |
+| `.env.example` | 生产环境变量模板，复制为 `.env` 后填写真实密码 |
+| `../nginx/ledger.conf` | 宿主机 Nginx 反代配置，对外提供页面与 API |
+
+## 1. 准备环境变量
+
+```bash
+cd /opt/equipment-ledger/deploy/docker
+cp .env.example .env   # 已有填好的 .env 时跳过此步
+# 生成 JWT_SECRET：openssl rand -hex 32
+# 填写 MYSQL_ROOT_PASSWORD、DB_PASSWORD、JWT_SECRET（DB_USER 默认 ledger）
+```
+
+`.env` 已被项目根目录 `.gitignore` 忽略，切勿提交或打进镜像。
+
+## 2. 构建与上传镜像
+
+有镜像仓库时：
+
+```bash
+cd /opt/equipment-ledger
+docker build -f deploy/docker/Dockerfile -t equipment-ledger:1.0 .
+docker tag equipment-ledger:1.0 <仓库地址>/equipment-ledger:1.0
+docker push <仓库地址>/equipment-ledger:1.0
+# 服务器：docker pull <仓库地址>/equipment-ledger:1.0
+```
+
+无仓库时直接导出镜像文件：
+
+```bash
+docker build -f deploy/docker/Dockerfile -t equipment-ledger:1.0 .
+docker save -o equipment-ledger.tar equipment-ledger:1.0
+# 上传 equipment-ledger.tar 到服务器后：
+docker load -i equipment-ledger.tar
+```
+
+## 3. 启动服务
+
+```bash
+cd /opt/equipment-ledger/deploy/docker
+docker compose up -d
+docker compose ps
+curl http://127.0.0.1:3000/api/v1/health
+```
+
+首次启动时 MySQL 容器会自动执行挂载的项目根目录 `equipment_ledger.sql`，建库建表并创建初始管理员 `admin`；登录成功后请立即修改密码。应用容器只通过 `DB_HOST=mysql` 连接，不会执行 `db:init`。
+
+**必须同时上传项目根目录的 `equipment_ledger.sql`**：若该文件缺失，Docker 会把 `../../equipment_ledger.sql` 当作空目录挂载，MySQL 不会建表，应用容器会因 `users` 表不存在而反复重启。
+
+## 4. 配置内网 HTTPS（小众端口，无需 sudo）
+
+应用端口仍只绑定 `127.0.0.1:3000`；对外 HTTPS 由 `docker-compose.yml` 中的 `nginx` 容器提供，使用 `network_mode: host` 与小众端口 `18443`，**不需要宿主机 Nginx、不需要 sudo、不开 80 明文端口**。前提是当前 SSH 用户可执行 `docker ps`（若报 permission denied，需管理员一次性执行 `sudo usermod -aG docker <用户名>` 并重新登录）。
+
+证书放在 `deploy/docker/certs/`（已被 `.gitignore`、`.dockerignore` 与迁移包排除，私钥不外发）。内网通常没有公网域名，可用内部 CA 签发或自签证书；证书 SAN 必须包含客户端实际访问的内网 IP 或内网域名：
+
+```bash
+cd /opt/equipment-ledger/deploy/docker
+mkdir -p certs
+openssl req -x509 -nodes -newkey rsa:2048 -days 3650 \
+  -keyout certs/privkey.pem \
+  -out certs/fullchain.pem \
+  -subj "/CN=192.168.1.10" \
+  -addext "subjectAltName=IP:192.168.1.10,DNS:ledger.internal"
+chmod 600 certs/privkey.pem
+
+# 核对 nginx.conf 的 listen 端口、allow 内网网段，再启动
+docker compose up -d --build
+curl -k https://127.0.0.1:18443/api/v1/health
+```
+
+在客户端把 `certs/fullchain.pem` 导入「受信任的根证书颁发机构」（Windows 可用 `certlm.msc` 或组策略分发），即可无警告访问 `https://192.168.1.10:18443`。若已有内部 CA，改为提交 CSR 由 CA 签发，客户端只需信任 CA 根证书。
+
+端口与网络放行：`18443` > 1024，容器可直接绑定；需请管理员在内网安全组/防火墙放行 TCP 18443，来源限定公司内网网段。`nginx.conf` 中的 `allow/deny` 提供应用级来源限制，且使用 host 网络可拿到真实客户端 IP。前端 API 使用相对路径 `/api/v1`，随 HTTPS 端口自动走同一来源，无需改代码。
+
+若管理员后续提供 sudo，也可改用宿主机 Nginx：`../nginx/ledger.conf` 保留了宿主机版模板，届时把 compose 中的 `nginx` 服务移除并部署该配置即可。自签证书场景两版配置都刻意不启用 HSTS，避免证书更换导致客户端被锁定。
+
+## 5. 迁移本地已有数据
+
+首次启动前若已有本地数据，可先导出本地数据库与附件，再覆盖到容器持久化位置：
+
+```bash
+# 本地导出
+mysqldump -uroot -proot --default-character-set=utf8mb4 --single-transaction --routines --triggers equipment_ledger > ledger_local.sql
+
+# 上传到服务器后导入 MySQL 容器（初次 MySQL 容器建库完成后执行）
+docker compose exec -T mysql sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" --default-character-set=utf8mb4 equipment_ledger' < ledger_local.sql
+
+# 附件拷贝到 deploy/docker/storage/attachments/ 并设置属主
+cp -a attachments/. /opt/equipment-ledger/deploy/docker/storage/attachments/
+```
+
+更省事的做法：迁移前用 `npm run db:clean -- --yes` 清空本地测试数据，只保留一个 admin 账号，再按全新部署启动容器。
+
+## 6. 备份与升级
+
+```bash
+# 备份数据库 + 附件（在 deploy/docker/ 下执行）
+docker compose exec -T mysql sh -c 'mysqldump -uroot -p"$MYSQL_ROOT_PASSWORD" \
+  --default-character-set=utf8mb4 --single-transaction --routines --triggers equipment_ledger' > ledger_$(date +%Y%m%d_%H%M%S).sql
+tar -czf storage_$(date +%Y%m%d_%H%M%S).tar.gz storage
+
+# 升级代码：上传新代码后重建镜像并重启
+docker compose build app && docker compose up -d
+docker compose exec app npm run db:migrate
+```
+
+## 7. 迁移到内网服务器（一键打包 / 还原）
+
+`migrate.sh` 把数据库备份、附件包和项目代码整合为单个压缩包，按项目结构依次解包还原：
+
+```bash
+# 公网 ECS 源服务器：项目根目录执行，生成 /opt/equipment-ledger_migrate_YYYYMMDD_HHMMSS.tar.gz
+cd /opt/equipment-ledger
+bash deploy/docker/migrate.sh pack
+
+# 把该压缩包上传到内网服务器 /opt 后执行
+tar -xzf /opt/equipment-ledger_migrate_YYYYMMDD_HHMMSS.tar.gz -C /opt
+bash /opt/equipment-ledger/deploy/docker/migrate.sh restore
+```
+
+压缩包内 `deploy/docker/backups/` 含 `ledger_*.sql` 与 `storage_*.tar.gz`，`restore` 会先解包附件、再导入数据库、最后构建启动应用并检查 `/api/v1/health`。真实 `.env` 与证书私钥不进包；`restore` 若发现缺少证书会按本机内网 IP 自动生成自签证书，并一并启动容器化 Nginx。内网需重新配置密码与 `JWT_SECRET`，核对 `nginx.conf` 的 `allow` 网段，并请管理员放行 TCP 18443。
+
+## 8. 注意事项
+
+- `mysql_data` 命名卷保存数据库，`./storage` 保存附件；两者都必须持久化并纳入备份，缺一会导致附件失联。
+- `MYSQL_USER=ledger` 无 `CREATE DATABASE` 权限，建库由 MySQL 容器首次启动时的 root 初始化完成；后续结构升级执行 `npm run db:migrate`，不要执行 `npm run db:init`。
+- 附件与导出链接通过 `?token=` 传递令牌，宿主机 Nginx 访问日志不要记录 `$request_uri`。
+- 内网仅通过容器化 Nginx 的 HTTPS 小众端口 18443 对外提供服务，80 端口不开；证书 SAN 需覆盖客户端访问用的 IP/域名，并将证书导入客户端受信任根证书。
+- 业务数据按 `owner_id` 隔离，管理员仅管理账号；不同账号的数据互不可见。
