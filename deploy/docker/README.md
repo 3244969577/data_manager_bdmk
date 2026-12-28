@@ -7,10 +7,19 @@
 | 文件 | 用途 |
 | --- | --- |
 | `Dockerfile` | 应用镜像：Node 20 Alpine + `npm ci --omit=dev` + 后端与前端文件 |
-| `../../.dockerignore` | 排除 `node_modules`、`.env`、`storage`、`test` 等不必要文件 |
-| `docker-compose.yml` | 编排 `mysql:8.0` 与应用容器，配置持久化卷与健康检查 |
-| `.env.example` | 生产环境变量模板，复制为 `.env` 后填写真实密码 |
-| `nginx.conf` | 容器化 Nginx 反代配置，监听内网 HTTPS 小众端口 18443 |
+| `../../.dockerignore` | 排除 `node_modules`、`.env`、`storage`、`test`、`certs`、`backups` 等不必要文件 |
+| `docker-compose.yml` | 编排 `mysql:8.0`、`app`、`nginx` 三个容器，含持久化卷、健康检查与 `pull_policy: never`（禁止联网拉镜像） |
+| `.env.example` | 环境变量模板，复制为 `.env` 后填写真实密码与 `JWT_SECRET` |
+| `nginx.conf` | 容器化 Nginx 反代配置，监听内网 HTTPS 小众端口 18443 并限制内网网段 |
+
+## 脚本说明
+
+| 脚本 | 运行位置 | 会做的事 |
+| --- | --- | --- |
+| `migrate.sh pack` | 源服务器（项目目录内） | ① `mysqldump` 导出数据库到 `backups/ledger_<时间>.sql`；② 打包 `deploy/docker/storage` 为 `backups/storage_<时间>.tar.gz`。只生成数据备份，不含代码与镜像。 |
+| `migrate.sh restore` | 目标服务器（统一部署入口） | ① 校验本地镜像已 `docker load`；② 检查 `backups/`：有备份则解包附件、等 MySQL healthy 后导入 SQL，无备份则按 `equipment_ledger.sql` 全新初始化；③ 缺 `.env` 时从 `.env.example` 生成、缺证书时按本机内网 IP 生成自签证书；④ `docker compose up -d` 启动全部容器并重载 Nginx（不 build、不联网）；⑤ 轮询验证 `https://127.0.0.1:18443/api/v1/health`。 |
+| `offline-pack.sh` | 可联网构建机（WSL / Linux） | ① 构建 `equipment-ledger:1.0`；② 拉取 `mysql:8.0`、`nginx:1.27-alpine`、`node:20-alpine`；③ 导出四个镜像并压缩为 `offline/ledger-images.tar.gz`；④ 打包纯项目代码到 `offline/ledger-offline-project.tar.gz`（默认排除 `.env` 与 `certs`，可用 `--include-env`、`--include-certs` 包含）。 |
+| `sync-wsl.sh` | Windows PowerShell 或 WSL | ① 将 Windows 源项目同步到 WSL 原生目录 `~/equipment-ledger`（排除 `.env`、`certs`、`storage`、`node_modules` 等）；② 重建 `app` 镜像并重载 Nginx；③ 执行 `npm run db:migrate`。加 `--sync-only` 只同步、不重启服务。 |
 
 ## 1. 准备环境变量
 
