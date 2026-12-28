@@ -118,7 +118,7 @@ docker compose exec app npm run db:migrate
 
 ## 7. 迁移已有数据到内网服务器（仅数据打包 / 还原）
 
-`migrate.sh` 只负责数据：`pack` 在源服务器生成 `deploy/docker/backups/ledger_*.sql` 与 `storage_*.tar.gz`（不含项目代码与镜像，代码与镜像由 `offline-pack.sh` 提供）；`restore` 在目标项目内解包附件、导入数据库、启动全部容器并检查 HTTPS 健康状态。
+`migrate.sh` 只负责数据：`pack` 在源服务器生成 `deploy/docker/backups/ledger_*.sql` 与 `storage_*.tar.gz`（不含项目代码与镜像，代码与镜像由 `offline-pack.sh` 提供）；`restore` 是统一部署入口：自动检测 `backups/` 是否有数据，有则解包附件并导入数据库，无则按 `equipment_ledger.sql` 全新初始化；随后统一准备 `.env`、证书，启动全部容器并检查 HTTPS 健康状态。
 
 ```bash
 # 源服务器：项目根目录执行
@@ -155,9 +155,9 @@ mkdir -p /opt
 tar -xzf ledger-offline-project.tar.gz -C /opt
 cd /opt/equipment-ledger/deploy/docker
 docker load -i /path/to/ledger-images.tar.gz
-bash offline-load.sh
+bash deploy/docker/migrate.sh restore
 ```
 
-`ledger-images.tar.gz` 含 `equipment-ledger:1.0`、`mysql:8.0`、`nginx:1.27-alpine` 与 `node:20-alpine`（保留基础镜像以便服务器离线重建 app）。`offline-load.sh` 不会执行 `--build` 或 `pull`，直接使用本地镜像启动，并在缺少证书时自动按本机内网 IP 生成自签证书。若需迁移已有数据，再配合 `migrate.sh pack` 生成的 `ledger_*.sql` 与 `storage_*.tar.gz` 放入目标项目 `deploy/docker/backups/` 并执行 `migrate.sh restore`。
+`ledger-images.tar.gz` 含 `equipment-ledger:1.0`、`mysql:8.0`、`nginx:1.27-alpine` 与 `node:20-alpine`（保留基础镜像以便服务器离线重建 app）。`migrate.sh restore` 不会执行 `--build` 或 `pull`，直接使用本地镜像启动，并在缺少证书时自动按本机内网 IP 生成自签证书。若需迁移已有数据，先把 `migrate.sh pack` 生成的 `ledger_*.sql` 与 `storage_*.tar.gz` 放入目标项目 `deploy/docker/backups/`，再执行 `migrate.sh restore`；不放备份则按全新空库初始化。
 
 前提：目标服务器必须已预装 Docker Engine 与 compose 插件；若服务器连 apt 源也无法访问，需在构建机提前下载对应系统版本的 docker-ce / containerd.io / docker-compose-plugin 离线安装包一并带上。构建机与服务器的 CPU 架构需一致（通常均为 linux/amd64），导出前可用 `docker image inspect mysql:8.0 --format '{{.Architecture}}'` 确认。
