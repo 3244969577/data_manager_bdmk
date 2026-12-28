@@ -1,7 +1,7 @@
 /* 复刻单文件版 getCategories() 的分类匹配规则，转为 SQL 条件 */
 const FALLBACK = {
-  wz: "(e.name LIKE '%微震%' OR e.name LIKE '%监测预警平台%' OR e.name LIKE '%多参数监测平台%' OR e.name LIKE '%监测分站%' OR UPPER(e.model_raw) LIKE 'SOS%' OR UPPER(e.model_raw) LIKE 'STL%' OR UPPER(e.model_raw) LIKE 'KZS%')",
-  yl: "(e.name LIKE '%应力%' OR e.name LIKE '%压力传感器%' OR e.name LIKE '%钻孔应力计%' OR UPPER(e.model_raw) LIKE 'KJ743%')",
+  wz: "(e.name LIKE '%微震%' OR e.name LIKE '%监测预警平台%' OR e.name LIKE '%多参数监测平台%' OR e.name LIKE '%监测分站%' OR UPPER(e.model_raw) LIKE 'SOS%' OR UPPER(e.model_raw) LIKE 'STI%' OR UPPER(e.model_raw) LIKE 'KZS%')",
+  yl: "(e.name LIKE '%应力%' OR e.name LIKE '%压力传感器%' OR e.name LIKE '%钻孔应力计%' OR UPPER(e.model_raw) LIKE 'KJ2305%')",
   zj: "(e.name LIKE '%钻机%' OR e.name LIKE '%钻车%' OR UPPER(e.model_raw) LIKE 'CMS1%' OR UPPER(e.model_raw) LIKE 'ZDY%' OR UPPER(e.model_raw) LIKE 'ZQLC%')"
 };
 FALLBACK.qt = '(NOT ' + FALLBACK.wz + ' AND NOT ' + FALLBACK.yl + ' AND NOT ' + FALLBACK.zj + ')';

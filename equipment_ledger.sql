@@ -161,9 +161,9 @@ INSERT IGNORE INTO model_systems(id, name, all_label, other_label, sort_no) VALU
 
 INSERT IGNORE INTO model_categories(id, owner_id, system_id, category_code, label) VALUES
 (1, 1, 'wz', 'SOS',    'SOS'),
-(2, 1, 'wz', 'STL',    'STL'),
+(2, 1, 'wz', 'STI',    'STI'),
 (3, 1, 'wz', 'KZS-1',  'KZS-1 分站'),
-(4, 1, 'yl', 'KJ743',  'KJ743'),
+(4, 1, 'yl', 'KJ2305', 'KJ2305'),
 (5, 1, 'zj', 'CMS1',   'CMS1 深孔钻车'),
 (6, 1, 'zj', 'ZDY',    'ZDY 履带式钻车'),
 (7, 1, 'zj', 'ZQLC',   'ZQLC 风动钻机'),
@@ -171,9 +171,9 @@ INSERT IGNORE INTO model_categories(id, owner_id, system_id, category_code, labe
 
 INSERT IGNORE INTO model_catalog(id, owner_id, code, label, system_id, category_id, pending) VALUES
 (1, 1, 'SOS',   'SOS',            'wz', 1, 0),
-(2, 1, 'STL',   'STL',            'wz', 2, 0),
+(2, 1, 'STI',   'STI',            'wz', 2, 0),
 (3, 1, 'KZS-1', 'KZS-1 分站',     'wz', 3, 0),
-(4, 1, 'KJ743', 'KJ743',          'yl', 4, 0),
+(4, 1, 'KJ2305','KJ2305',         'yl', 4, 0),
 (5, 1, 'CMS1',  'CMS1 深孔钻车',  'zj', 5, 0),
 (6, 1, 'ZDY',   'ZDY 履带式钻车', 'zj', 6, 0),
 (7, 1, 'ZQLC',  'ZQLC 风动钻机',  'zj', 7, 0);

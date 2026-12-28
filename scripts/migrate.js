@@ -91,6 +91,49 @@ async function hasFk(c, t, name) {
       if (!await hasFk(c, t, name)) await c.query('ALTER TABLE ?? ADD CONSTRAINT ?? FOREIGN KEY ' + spec, [t, name]);
     }
 
+    // 型号代号勘误：STL -> STI（wz）、KJ743 -> KJ2305（yl），保留已有设备与附件
+    const CODE_FIXES = [
+      { sys: 'wz', oldCode: 'STL', newCode: 'STI', oldLen: 3 },
+      { sys: 'yl', oldCode: 'KJ743', newCode: 'KJ2305', oldLen: 5 }
+    ];
+    for (const f of CODE_FIXES) {
+      const [oldRows] = await c.query('SELECT DISTINCT owner_id FROM model_catalog WHERE system_id = ? AND code = ?', [f.sys, f.oldCode]);
+      for (const r of oldRows) {
+        const [dupModel] = await c.query(
+          'SELECT code, label FROM model_catalog WHERE owner_id = ? AND (code = ? OR label = ?)',
+          [r.owner_id, f.newCode, f.newCode]
+        );
+        const [dupCat] = await c.query(
+          'SELECT category_code FROM model_categories WHERE owner_id = ? AND system_id = ? AND category_code = ?',
+          [r.owner_id, f.sys, f.newCode]
+        );
+        if (dupModel.length || dupCat.length) {
+          throw new Error('型号勘误中止：账号 ' + r.owner_id + ' 已存在 ' + f.newCode + '，请先处理命名冲突');
+        }
+      }
+      await c.query(
+        'UPDATE model_categories SET category_code = ?, label = ? WHERE system_id = ? AND category_code = ?',
+        [f.newCode, f.newCode, f.sys, f.oldCode]
+      );
+      await c.query(
+        'UPDATE model_catalog SET code = ?, label = ? WHERE system_id = ? AND code = ?',
+        [f.newCode, f.newCode, f.sys, f.oldCode]
+      );
+      await c.query(
+        'UPDATE equipment SET model_raw = CONCAT(?, SUBSTRING(model_raw, ?)) WHERE UPPER(model_raw) LIKE ?',
+        [f.newCode, f.oldLen + 1, f.oldCode + '%']
+      );
+      await c.query(
+        'UPDATE equipment SET name = REPLACE(name, ?, ?) WHERE name LIKE ?',
+        [f.oldCode, f.newCode, '%' + f.oldCode + '%']
+      );
+      await c.query(
+        'UPDATE import_batches SET new_models = REPLACE(CAST(new_models AS CHAR), ?, ?) WHERE new_models IS NOT NULL',
+        [f.oldCode, f.newCode]
+      );
+    }
+    console.log('型号代号勘误完成：STL -> STI，KJ743 -> KJ2305');
+
     // 为每个账号补齐默认目录
     const [users] = await c.query('SELECT id FROM users');
     for (const u of users) await initUserCatalog(c, u.id);

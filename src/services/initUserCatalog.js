@@ -1,13 +1,13 @@
 /* 为新账号初始化默认分类、型号与使用单位（幂等） */
 const CATS = [
-  ['wz', 'SOS', 'SOS'], ['wz', 'STL', 'STL'], ['wz', 'KZS-1', 'KZS-1 分站'],
-  ['yl', 'KJ743', 'KJ743'],
+  ['wz', 'SOS', 'SOS'], ['wz', 'STI', 'STI'], ['wz', 'KZS-1', 'KZS-1 分站'],
+  ['yl', 'KJ2305', 'KJ2305'],
   ['zj', 'CMS1', 'CMS1 深孔钻车'], ['zj', 'ZDY', 'ZDY 履带式钻车'], ['zj', 'ZQLC', 'ZQLC 风动钻机'],
   ['qt', '未分类', '未分类']
 ];
 const MODELS = [
-  ['SOS', 'SOS', 'wz', 'SOS'], ['STL', 'STL', 'wz', 'STL'], ['KZS-1', 'KZS-1 分站', 'wz', 'KZS-1'],
-  ['KJ743', 'KJ743', 'yl', 'KJ743'],
+  ['SOS', 'SOS', 'wz', 'SOS'], ['STI', 'STI', 'wz', 'STI'], ['KZS-1', 'KZS-1 分站', 'wz', 'KZS-1'],
+  ['KJ2305', 'KJ2305', 'yl', 'KJ2305'],
   ['CMS1', 'CMS1 深孔钻车', 'zj', 'CMS1'], ['ZDY', 'ZDY 履带式钻车', 'zj', 'ZDY'], ['ZQLC', 'ZQLC 风动钻机', 'zj', 'ZQLC']
 ];
 const UNITS = ['防冲办公室', '钻探队', '综采一区', '掘进一区', '机电科'];

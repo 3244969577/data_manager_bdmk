@@ -114,6 +114,8 @@ docker compose build app && docker compose up -d
 docker compose exec app npm run db:migrate
 ```
 
+`db:migrate` 可重复执行，除结构升级外还包含型号代号勘误迁移（`STL -> STI`、`KJ743 -> KJ2305`，同步更新分类、型号目录、设备 `model_raw`、设备名称与导入批次记录），会保留已有设备与附件；若某账号已手工建过目标代号会中止并提示先处理冲突。
+
 ## 7. 迁移到内网服务器（一键打包 / 还原）
 
 `migrate.sh` 把数据库备份、附件包和项目代码整合为单个压缩包，按项目结构依次解包还原：
