@@ -84,11 +84,56 @@ docker compose exec app npm run db:migrate
 
 `db:migrate` 可重复执行，除结构升级外还包含型号代号勘误迁移（`STL -> STI`、`KJ743 -> KJ2305`，同步更新分类、型号目录、设备 `model_raw`、设备名称与导入批次记录），会保留已有设备与附件；若某账号已手工建过目标代号会中止并提示先处理冲突。
 
-## 6. 内网 HTTPS 与访问控制
+## 6. HTTPS 证书与访问控制（推荐 mkcert）
 
-- 容器化 Nginx（`network_mode: host`）监听小众端口 `18443`，不开 80，无需 sudo 或宿主机 Nginx；`nginx.conf` 的 `allow/deny` 限制来源网段，按实际公司内网修改 `allow`。
-- 证书位于 `deploy/docker/certs/`；`restore` 缺证书时按本机内网 IP 自动生成自签证书。若使用内部 CA 或自定义 SAN，替换 `fullchain.pem` / `privkey.pem` 后执行 `docker compose exec nginx nginx -s reload`。
-- 客户端把 `certs/fullchain.pem` 导入受信任根证书；请管理员放行内网安全组 TCP 18443（来源限公司内网网段）。自签证书场景刻意不启用 HSTS。
+容器化 Nginx（`network_mode: host`）监听小众端口 `18443`，不开 80，无需 sudo 或宿主机 Nginx；`nginx.conf` 的 `allow/deny` 限制来源 IP/网段，按实际访问来源修改 `allow`。证书放在 `deploy/docker/certs/`；`migrate.sh restore` 缺证书时按本机内网 IP 自动生成自签证书，更推荐用 mkcert 统一管理客户端信任。
+
+### 6.1 用 mkcert 签发证书（在可联网构建机执行，服务器无需安装 mkcert）
+
+mkcert 会在本机建一个开发用根 CA，并签发带 SAN 的服务器证书；客户端只需信任一次根 CA，之后换 IP/换证书都无需重新导入。
+
+```bash
+# 安装 mkcert（WSL/Linux；Windows 下载 mkcert.exe 后命令相同）
+curl -JLO "https://dl.filippo.io/mkcert/latest?for=linux/amd64"
+chmod +x mkcert-v*-linux-amd64 && sudo mv mkcert-v*-linux-amd64 /usr/local/bin/mkcert
+mkcert -install          # 仅在这台生成机安装根 CA（需管理员）
+mkcert -CAROOT           # 记下 rootCA.pem 路径，后续分发给客户端
+
+# 签发服务器证书：SAN 必须包含客户端实际访问的地址（可同时写多个 IP/域名）
+mkcert 47.96.38.166 172.22.176.1
+# 生成 47.96.38.166+1.pem（叶证书）与 47.96.38.166+1-key.pem（私钥）
+
+# 合成证书链并上传到服务器
+cat "47.96.38.166+1.pem" "$(mkcert -CAROOT)/rootCA.pem" > fullchain.pem
+scp fullchain.pem root@<服务器>:/opt/equipment-ledger/deploy/docker/certs/
+scp "47.96.38.166+1-key.pem" root@<服务器>:/opt/equipment-ledger/deploy/docker/certs/privkey.pem
+```
+
+服务器上只需重载 Nginx，**无需 sudo、无需安装 mkcert 或执行 `update-ca-certificates`**：
+
+```bash
+cd /opt/equipment-ledger/deploy/docker
+docker compose exec nginx nginx -s reload
+curl --cacert certs/fullchain.pem -I https://47.96.38.166:18443/
+```
+
+### 6.2 客户端信任（消除浏览器「不安全」）
+
+把 `$(mkcert -CAROOT)/rootCA.pem` 改名为 `ledger-ca.crt` 分发到客户端，导入「受信任的根证书颁发机构」：
+
+```powershell
+certutil -user -addstore Root ledger-ca.crt        # 当前用户级，无需管理员
+certutil -user -store Root | findstr /i "mkcert"   # 确认出现 mkcert development CA
+```
+
+重启 Chrome/Edge 后访问 `https://<SAN 中的地址>:18443` 即不再提示不安全。Linux 客户端无 sudo 时可用 `curl --cacert ledger-ca.crt`，或在 Firefox/Chrome 的用户证书库中导入。
+
+**区分两类证书（常见误区）**：
+- **服务器/叶证书**（颁发给 `O = mkcert development certificate`，颁发者 `O = mkcert development CA`）：部署在服务器 `certs/fullchain.pem`，把它导入客户端受信任根**无效**。
+- **根 CA**（`mkcert development CA` 自己签自己，即 `rootCA.pem`）：这才是客户端需要导入信任的文件。
+- 若丢失 `rootCA.pem`，且服务器 `certs/fullchain.pem` 含两段证书，可提取第二段：`awk '/-----BEGIN CERTIFICATE-----/{c++} c==2{print}' certs/fullchain.pem > ledger-ca.crt`。
+
+自签/mkcert 场景刻意不启用 HSTS；安全组与 `nginx.conf` 的 `allow` 需放行客户端来源：公网测试阶段放公司出口公网 IP，迁移内网后改为公司内网网段。
 
 ## 7. WSL 本地测试（可选）
 
